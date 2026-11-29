@@ -15,7 +15,7 @@ githubConfigSecret: #@ a._.secretName
 #! The chart names Kubernetes objects after the scale set name (the release
 #! name, unique per repository); jobs select the shared label with runs-on.
 scaleSetLabels:
-  - #@ a.runnerLabel
+  -  #@ a.runnerLabel
 minRunners: 0
 maxRunners: #@ a.maxRunners
 controllerServiceAccount:
@@ -61,7 +61,7 @@ template:
             drop: [ALL]
         #! Built and published by znix (modules/flake/homelab-runner.nix); Renovate follows the digest of `latest`.
         #! renovate: datasource=docker digest
-        image: ghcr.io/zebradil/homelab-runner:latest@sha256:a72874eb1253216db720fcc61b606033431030c5da0202a230888c965068d610
+        image: ghcr.io/zebradil/homelab-runner:latest@sha256:79632abda499195bd621890c544ffa5929c05418b394aeeb13ddd3e2dfb9fe96
         command: [/bin/run.sh]
         env:
           #! Untrusted store user on daddy: jobs build there but cannot add unsigned paths.
