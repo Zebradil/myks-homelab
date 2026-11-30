@@ -103,7 +103,7 @@ spec:
             - |
               set -eu
               #! Sentinel gates the whole bootstrap, written only after clone AND
-              #! kb-mcp init both succeed. If init dies after a successful clone,
+              #! kb init both succeed. If init dies after a successful clone,
               #! the sentinel is absent so the next start retries init (clone is
               #! re-skipped because .git already exists).
               if [ ! -e /data/state/.kb-initialized ]; then
@@ -114,7 +114,7 @@ spec:
                   #! remote default (KBMCP_GIT__AUTO_PUSH targets KBMCP_GIT__BRANCH).
                   git -C /data/know checkout -B "${KBMCP_GIT__BRANCH}"
                 fi
-                kb-mcp init
+                kb init
                 touch /data/state/.kb-initialized
               fi
               #! The server refuses to start on a KB without the definition its

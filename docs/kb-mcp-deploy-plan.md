@@ -107,7 +107,7 @@ suffix).
   1. installs the deploy key + known_hosts from the mounted Secret into `/data/state/` with `chmod 600` on the key (ssh
      refuses group/other-readable keys; the Secret mount can't satisfy ssh's ownership check directly, so we copy into
      the PVC owned by uid 65532). Re-copy each start picks up rotation.
-  2. if the KB PVC is empty: `git clone <KB remote>` into `/data/know`, then run `kb-mcp init` against it. The server
+  2. if the KB PVC is empty: `git clone <KB remote>` into `/data/know`, then run `kb init` against it. The server
      **crash-loops** against an uninitialized KB (needs git repo + `journal/ projects/ inbox/ templates/` dirs +
      `.gitignore` for `.kbmcp.lock.*` / `.kbmcp.tmp.*`).
 
