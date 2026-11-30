@@ -58,9 +58,7 @@ spec:
               value: /data/know
             - name: KBMCP_AUTH_DB_PATH
               value: /data/state/auth.sqlite
-            - name: KBMCP_INDEX_DB_PATH
-              value: /data/state/index.sqlite
-          image: oci.zebradil.dev/zebradil/know-mcp@sha256:b0cd2f9fe0b0da6ad5fb43249b7b4bb143e4b1e17f067c5f0a4183d597d12271
+          image: oci.zebradil.dev/zebradil/know-mcp@sha256:f52f895a4ef3891a80dfcb0bc5f06df3522d1ecfd93b6242e88eb88f25555e30
           livenessProbe:
             httpGet:
               path: /healthz
@@ -117,6 +115,11 @@ spec:
                 kb-mcp init
                 touch /data/state/.kb-initialized
               fi
+              #! The server refuses to start on a KB without the definition its
+              #! version needs, so catch up with the remote before it starts.
+              #! --ff-only leaves a diverged checkout untouched for auto_pull.
+              git -C /data/know pull --ff-only origin "${KBMCP_GIT__BRANCH}" ||
+                echo "git pull failed; starting on the local checkout"
           command:
             - /bin/sh
             - -c
@@ -133,9 +136,7 @@ spec:
               value: /data/know
             - name: KBMCP_AUTH_DB_PATH
               value: /data/state/auth.sqlite
-            - name: KBMCP_INDEX_DB_PATH
-              value: /data/state/index.sqlite
-          image: oci.zebradil.dev/zebradil/know-mcp@sha256:b0cd2f9fe0b0da6ad5fb43249b7b4bb143e4b1e17f067c5f0a4183d597d12271
+          image: oci.zebradil.dev/zebradil/know-mcp@sha256:f52f895a4ef3891a80dfcb0bc5f06df3522d1ecfd93b6242e88eb88f25555e30
           name: init
           resources:
             limits:
