@@ -59,9 +59,9 @@ template:
           allowPrivilegeEscalation: false
           capabilities:
             drop: [ALL]
-        #! Built and published by znix (modules/flake/homelab-runner.nix); Renovate follows the digest of `latest`.
-        #! renovate: datasource=docker digest
-        image: ghcr.io/zebradil/homelab-runner:latest@sha256:79632abda499195bd621890c544ffa5929c05418b394aeeb13ddd3e2dfb9fe96
+        #! Built and published by znix (modules/flake/homelab-runner.nix) with a commit-time version tag; Renovate bumps it.
+        #! renovate: datasource=docker
+        image: ghcr.io/zebradil/homelab-runner:2026.11.30.173747
         command: [/bin/run.sh]
         env:
           #! Untrusted store user on daddy: jobs build there but cannot add unsigned paths.
