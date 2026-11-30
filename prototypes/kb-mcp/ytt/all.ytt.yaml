@@ -25,7 +25,6 @@
 #@   "KBMCP_GIT__BRANCH": a.branch,
 #@   "KBMCP_KB_PATH": "/data/know",
 #@   "KBMCP_AUTH_DB_PATH": "/data/state/auth.sqlite",
-#@   "KBMCP_INDEX_DB_PATH": "/data/state/index.sqlite",
 #@ }
 
 #@ init_envs = {"KBMCP_GIT__CLONE_URL": a.kbRepo} | common_envs
@@ -118,6 +117,11 @@ spec:
                 kb-mcp init
                 touch /data/state/.kb-initialized
               fi
+              #! The server refuses to start on a KB without the definition its
+              #! version needs, so catch up with the remote before it starts.
+              #! --ff-only leaves a diverged checkout untouched for auto_pull.
+              git -C /data/know pull --ff-only origin "${KBMCP_GIT__BRANCH}" ||
+                echo "git pull failed; starting on the local checkout"
           env: #@ build_envs(init_envs)
           resources:
             requests:
