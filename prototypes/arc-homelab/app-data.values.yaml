@@ -3,6 +3,7 @@
 application:
   repos:
     - docs-kit
+    - ftms-bridge
     - github-actions-playground
     - kasha
     - know-mcp
