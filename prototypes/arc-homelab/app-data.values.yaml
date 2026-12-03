@@ -6,16 +6,16 @@ application:
     - ftms-bridge
     - github-actions-playground
     - kasha
-    - know-mcp
     - scry
     - sito
+    - sklad
     - slacktus
     - znix
   githubOwner: Zebradil
   runnerLabel: homelab
   maxRunners: 50
   runner:
-    cpu: "1"
+    cpu: '1'
     memoryGi: 3
     memoryLimitGi: 6
   daddyAddress: 192.168.0.101

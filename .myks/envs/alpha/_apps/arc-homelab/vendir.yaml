@@ -46,15 +46,6 @@ directories:
       version: 0.15.0
       repository:
         url: oci://ghcr.io/actions/actions-runner-controller-charts
-- path: charts/homelab-know-mcp
-  contents:
-  - path: .
-    lazy: true
-    helmChart:
-      name: gha-runner-scale-set
-      version: 0.15.0
-      repository:
-        url: oci://ghcr.io/actions/actions-runner-controller-charts
 - path: charts/homelab-scry
   contents:
   - path: .
@@ -65,6 +56,15 @@ directories:
       repository:
         url: oci://ghcr.io/actions/actions-runner-controller-charts
 - path: charts/homelab-sito
+  contents:
+  - path: .
+    lazy: true
+    helmChart:
+      name: gha-runner-scale-set
+      version: 0.15.0
+      repository:
+        url: oci://ghcr.io/actions/actions-runner-controller-charts
+- path: charts/homelab-sklad
   contents:
   - path: .
     lazy: true

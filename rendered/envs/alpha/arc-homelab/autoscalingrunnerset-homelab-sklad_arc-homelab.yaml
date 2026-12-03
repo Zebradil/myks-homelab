@@ -3,25 +3,25 @@ kind: AutoscalingRunnerSet
 metadata:
   annotations:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
-    actions.github.com/cleanup-manager-role-binding: homelab-know-mcp-gha-rs-manager
-    actions.github.com/cleanup-manager-role-name: homelab-know-mcp-gha-rs-manager
-    actions.github.com/cleanup-no-permission-service-account-name: homelab-know-mcp-gha-rs-no-permission
-    actions.github.com/values-hash: 9749101e2c8566aa974542d60c11a32ca49ae873a8c65ebe8c7e7ade03aa778
+    actions.github.com/cleanup-manager-role-binding: homelab-sklad-gha-rs-manager
+    actions.github.com/cleanup-manager-role-name: homelab-sklad-gha-rs-manager
+    actions.github.com/cleanup-no-permission-service-account-name: homelab-sklad-gha-rs-no-permission
+    actions.github.com/values-hash: 51a871f5a66b9d11178776526eaf2b6667d5cd8dd1756f31578905d91982e04
   labels:
-    actions.github.com/scale-set-name: homelab-know-mcp
+    actions.github.com/scale-set-name: homelab-sklad
     actions.github.com/scale-set-namespace: arc-homelab
     app.kubernetes.io/component: autoscaling-runner-set
-    app.kubernetes.io/instance: homelab-know-mcp
+    app.kubernetes.io/instance: homelab-sklad
     app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: homelab-know-mcp
+    app.kubernetes.io/name: homelab-sklad
     app.kubernetes.io/part-of: gha-rs
     app.kubernetes.io/version: 0.15.0
     helm.sh/chart: gha-rs-0.15.0
-  name: homelab-know-mcp
+  name: homelab-sklad
   namespace: arc-homelab
 spec:
   githubConfigSecret: arc-homelab-app-credentials
-  githubConfigUrl: https://github.com/Zebradil/know-mcp
+  githubConfigUrl: https://github.com/Zebradil/sklad
   listenerConfig:
     scaler:
       burst: 100
@@ -80,7 +80,7 @@ spec:
         runAsUser: 1001
         seccompProfile:
           type: RuntimeDefault
-      serviceAccountName: homelab-know-mcp-gha-rs-no-permission
+      serviceAccountName: homelab-sklad-gha-rs-no-permission
       volumes:
         - name: nixci
           secret:

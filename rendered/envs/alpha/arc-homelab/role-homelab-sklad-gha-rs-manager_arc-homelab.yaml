@@ -6,13 +6,13 @@ metadata:
   finalizers:
     - actions.github.com/cleanup-protection
   labels:
-    actions.github.com/scale-set-name: homelab-know-mcp
+    actions.github.com/scale-set-name: homelab-sklad
     actions.github.com/scale-set-namespace: arc-homelab
     app.kubernetes.io/component: manager-role
-    app.kubernetes.io/instance: homelab-know-mcp
-    app.kubernetes.io/name: homelab-know-mcp
+    app.kubernetes.io/instance: homelab-sklad
+    app.kubernetes.io/name: homelab-sklad
     app.kubernetes.io/part-of: gha-rs
-  name: homelab-know-mcp-gha-rs-manager
+  name: homelab-sklad-gha-rs-manager
   namespace: arc-homelab
 rules:
   - apiGroups:
