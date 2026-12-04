@@ -6,7 +6,7 @@ metadata:
     actions.github.com/cleanup-manager-role-binding: homelab-znix-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-znix-gha-rs-manager
     actions.github.com/cleanup-no-permission-service-account-name: homelab-znix-gha-rs-no-permission
-    actions.github.com/values-hash: 7c6671359f576602a63ed2cb16dc7a14bb24ecf008f87a4185116ac34c6edb3
+    actions.github.com/values-hash: df0c0f933f328195d8bde21420023e9afe26d93504d3f320d9dd60f7ee96481
   labels:
     actions.github.com/scale-set-name: homelab-znix
     actions.github.com/scale-set-namespace: arc-homelab
@@ -51,7 +51,7 @@ spec:
               value: ssh-ng://nixci@192.168.0.101?ssh-key=/etc/nixci/id_ed25519&base64-ssh-public-host-key=c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUl1blRtR0dEODNXS290eVNWM3ZCRDVhRC9sdVU4cDFzWUN1OFV4bHl2d0s=
             - name: BUILDKIT_HOST
               value: tcp://192.168.0.101:1234
-          image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:3b7963dd808c7acfc001a38089cf965e8d2f247bbc3fd85a4f721a67bf75f6ac
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:6ba420e645a37a71bd3eec326585d7e77ede92f562be96b117225ff2f1766d3f
           name: runner
           resources:
             limits:

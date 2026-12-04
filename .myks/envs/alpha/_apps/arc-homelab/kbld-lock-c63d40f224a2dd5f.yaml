@@ -5,6 +5,6 @@ overrides:
 - image: ghcr.io/actions/gha-runner-scale-set-controller:0.15.0
   newImage: oci.zebradil.dev/ghcr.io-cache/actions/gha-runner-scale-set-controller@sha256:162dfb5bfbda9e7e49fbed67d428994c9ced55b41a37a18b75b46dab0aa98d37
   preresolved: true
-- image: ghcr.io/zebradil/homelab-runner:2026.11.30.173747
-  newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:3b7963dd808c7acfc001a38089cf965e8d2f247bbc3fd85a4f721a67bf75f6ac
+- image: ghcr.io/zebradil/homelab-runner:2026.12.04.155240
+  newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:6ba420e645a37a71bd3eec326585d7e77ede92f562be96b117225ff2f1766d3f
   preresolved: true
