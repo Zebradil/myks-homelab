@@ -4,14 +4,10 @@
 ---
 #@overlay/match-child-defaults missing_ok=True
 application:
-  zerossl:
-    email: #@ sops("0", "zerossl_email")
-    eabKeyID: #@ sops("0", "zerossl_eab_key_id")
-    eabKeySecret: #@ sops("0", "zerossl_eab_secret")
   cloudflare:
     email: #@ sops("0", "cloudflare_email")
     token: #@ sops("0", "cloudflare_api_token")
   #! Private values are used for sharing values between rendering steps.
   #! They are not intended to be changed directly.
   _:
-    defaultIssuerName: cloudflare-zerossl
+    defaultIssuerName: cloudflare-letsencrypt

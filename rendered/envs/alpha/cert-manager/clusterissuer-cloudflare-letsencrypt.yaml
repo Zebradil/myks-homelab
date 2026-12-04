@@ -3,18 +3,12 @@ kind: ClusterIssuer
 metadata:
   annotations:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
-  name: cloudflare-zerossl
+  name: cloudflare-letsencrypt
 spec:
   acme:
-    email: ref+sops://static/0.sops.yaml#/zerossl_email+
-    externalAccountBinding:
-      keyID: ref+sops://static/0.sops.yaml#/zerossl_eab_key_id+
-      keySecretRef:
-        key: secret
-        name: zerossl-eab
     privateKeySecretRef:
-      name: zerossl-acme-account-key
-    server: https://acme.zerossl.com/v2/DV90
+      name: letsencrypt-acme-account-key
+    server: https://acme-v02.api.letsencrypt.org/directory
     solvers:
       - dns01:
           cloudflare:

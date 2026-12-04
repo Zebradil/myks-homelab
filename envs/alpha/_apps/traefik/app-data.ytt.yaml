@@ -7,4 +7,4 @@ application:
   restrictEgress: false
   tls:
     baseDomains: #@ env_data.environment.hosts
-    issuer: cloudflare-zerossl
+    issuer: cloudflare-letsencrypt

@@ -10,9 +10,9 @@ spec:
     - '*.junior.zebradil.dev'
   issuerRef:
     kind: ClusterIssuer
-    name: cloudflare-zerossl
+    name: cloudflare-letsencrypt
   privateKey:
     algorithm: ECDSA
     rotationPolicy: Always
-    size: 256
+    size: 384
   secretName: wildcard-junior.zebradil.dev-tls
