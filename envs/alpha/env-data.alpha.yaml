@@ -52,7 +52,6 @@ environment:
     - proto: karma
     - proto: kasha
     - proto: sklad
-    - proto: kured
     - proto: lan-dns-probe
     - proto: octo-sts
     - proto: librespeed

@@ -87,8 +87,6 @@ environment:
     name: ""
   - proto: sklad
     name: ""
-  - proto: kured
-    name: ""
   - proto: lan-dns-probe
     name: ""
   - proto: octo-sts
