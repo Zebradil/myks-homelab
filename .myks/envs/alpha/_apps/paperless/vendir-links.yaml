@@ -1,2 +1,2 @@
-charts/postgresql: helm-postgresql-18.12.27-d603129aa0250a7f
+charts/postgresql: helm-postgresql-18.12.28-588d2dc7af696856
 charts/redis: helm-redis-28.3.12-aae190ee6ad2cd1
