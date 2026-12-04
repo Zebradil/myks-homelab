@@ -1,0 +1,16 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: sklad-lan
+spec:
+  entryPoints:
+    - lan-web
+    - lan-websecure
+  routes:
+    - kind: Rule
+      match: (Host(`sklad.lan.zebradil.dev`) || Host(`sklad.junior.lan.zebradil.dev`) || Host(`sklad.zebradil.dev`) || Host(`sklad.junior.zebradil.dev`)) && (PathPrefix(`/mcp`) || PathPrefix(`/.well-known/oauth-protected-resource`))
+      services:
+        - name: sklad
+          port: http

@@ -6,15 +6,15 @@ metadata:
     myks.dev/environment: alpha
   finalizers:
     - resources-finalizer.argocd.argoproj.io
-  name: app-alpha-kb-mcp
+  name: app-alpha-sklad
   namespace: argocd
 spec:
   destination:
     name: in-cluster
-    namespace: kb-mcp
+    namespace: sklad
   project: env-alpha
   source:
-    path: rendered/envs/alpha/kb-mcp
+    path: rendered/envs/alpha/sklad
     plugin:
       name: vals
     repoURL: https://github.com/Zebradil/myks-homelab

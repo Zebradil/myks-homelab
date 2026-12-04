@@ -1,7 +1,7 @@
 #@ load("@ytt:data", "data")
 
 #@ d = data.values
-#@ a = d.application.kbmcp
+#@ a = d.application.sklad
 #@ e = d.environment
 #@ m = d.myks
 #@ name = m.context.app
@@ -103,7 +103,7 @@ spec:
             - |
               set -eu
               #! Sentinel gates the whole bootstrap, written only after clone AND
-              #! kb-mcp init both succeed. If init dies after a successful clone,
+              #! sklad init both succeed. If init dies after a successful clone,
               #! the sentinel is absent so the next start retries init (clone is
               #! re-skipped because .git already exists).
               if [ ! -e /data/state/.kb-initialized ]; then
@@ -114,7 +114,7 @@ spec:
                   #! remote default (KBMCP_GIT__AUTO_PUSH targets KBMCP_GIT__BRANCH).
                   git -C /data/know checkout -B "${KBMCP_GIT__BRANCH}"
                 fi
-                kb-mcp init
+                sklad init
                 touch /data/state/.kb-initialized
               fi
               #! The server refuses to start on a KB without the definition its
@@ -186,7 +186,7 @@ spec:
             claimName: state
         - name: git-secret
           secret:
-            secretName: kb-mcp-git
+            secretName: sklad-git
             #! Mount files are owned root:fsGroup(65532), so 0440 lets the
             #! non-root pod read the key via its fsGroup without exposing it to
             #! "other".
@@ -219,9 +219,9 @@ metadata:
   name: #@ name
 spec:
   groups:
-    - name: kb-mcp
+    - name: sklad
       rules:
-        - alert: KbMcpGitPullFailing
+        - alert: SkladGitPullFailing
           #! Pull runs every 5 min, so 30m without a success is ~6 failed
           #! fetches in a row. behind_remote == 1 covers a diverged or
           #! mid-rebase repo, after which the pull loop stops counting.
@@ -233,21 +233,21 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: kb-mcp cannot sync the KB from GitHub
+            summary: sklad cannot sync the KB from GitHub
             description: >-
               No successful git pull in 30 minutes, or the checkout diverged from origin. Writes still land
               locally but stay unpushed. Check kb_health and the pod logs for auto_pull; an ssh key or
               known_hosts problem shows up as result="fetch_failed".
-        - alert: KbMcpGitPushFailing
+        - alert: SkladGitPushFailing
           #! Push runs only after a write, so this is silent while the KB is idle;
-          #! KbMcpGitPullFailing covers that case for auth and network faults.
+          #! SkladGitPullFailing covers that case for auth and network faults.
           expr: >-
             sum(increase(kbmcp_git_auto_push_failures_total[1h])) > 0
             unless sum(increase(kbmcp_git_auto_push_total[1h])) > 0
           labels:
             severity: warning
           annotations:
-            summary: kb-mcp writes are not reaching GitHub
+            summary: sklad writes are not reaching GitHub
             description: >-
               Every auto-push in the last hour failed, so new KB commits exist only on the PVC. Check kb_health
               (kb_repo_unpushed_commits) and the pod logs for auto_push.

@@ -3,20 +3,20 @@ kind: Deployment
 metadata:
   annotations:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
-  name: kb-mcp
+  name: sklad
 spec:
   replicas: 1
   revisionHistoryLimit: 3
   selector:
     matchLabels:
-      app.kubernetes.io/name: kb-mcp
+      app.kubernetes.io/name: sklad
   strategy:
     rollingUpdate: null
     type: Recreate
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: kb-mcp
+        app.kubernetes.io/name: sklad
     spec:
       containers:
         - env:
@@ -41,7 +41,7 @@ spec:
             - name: KBMCP_OAUTH__ISSUER
               value: https://auth.zebradil.dev
             - name: KBMCP_OAUTH__AUDIENCE
-              value: https://kb-mcp.zebradil.dev/mcp
+              value: https://sklad.zebradil.dev/mcp
             - name: KBMCP_OAUTH__JWKS_URI
               value: https://auth.zebradil.dev/jwks.json
             - name: KBMCP_WEB__ENABLED
@@ -58,14 +58,14 @@ spec:
               value: /data/know
             - name: KBMCP_AUTH_DB_PATH
               value: /data/state/auth.sqlite
-          image: oci.zebradil.dev/zebradil/know-mcp@sha256:f52f895a4ef3891a80dfcb0bc5f06df3522d1ecfd93b6242e88eb88f25555e30
+          image: oci.zebradil.dev/zebradil/sklad@sha256:58672f4220dfc2e1bd27238c9f210a00c2372dc3ab2886e32edfe5b3cf81128a
           livenessProbe:
             httpGet:
               path: /healthz
               port: http
             initialDelaySeconds: 10
             periodSeconds: 15
-          name: kb-mcp
+          name: sklad
           ports:
             - containerPort: 8080
               name: http
@@ -101,7 +101,7 @@ spec:
             - |
               set -eu
               #! Sentinel gates the whole bootstrap, written only after clone AND
-              #! kb-mcp init both succeed. If init dies after a successful clone,
+              #! sklad init both succeed. If init dies after a successful clone,
               #! the sentinel is absent so the next start retries init (clone is
               #! re-skipped because .git already exists).
               if [ ! -e /data/state/.kb-initialized ]; then
@@ -112,7 +112,7 @@ spec:
                   #! remote default (KBMCP_GIT__AUTO_PUSH targets KBMCP_GIT__BRANCH).
                   git -C /data/know checkout -B "${KBMCP_GIT__BRANCH}"
                 fi
-                kb-mcp init
+                sklad init
                 touch /data/state/.kb-initialized
               fi
               #! The server refuses to start on a KB without the definition its
@@ -136,7 +136,7 @@ spec:
               value: /data/know
             - name: KBMCP_AUTH_DB_PATH
               value: /data/state/auth.sqlite
-          image: oci.zebradil.dev/zebradil/know-mcp@sha256:f52f895a4ef3891a80dfcb0bc5f06df3522d1ecfd93b6242e88eb88f25555e30
+          image: oci.zebradil.dev/zebradil/sklad@sha256:58672f4220dfc2e1bd27238c9f210a00c2372dc3ab2886e32edfe5b3cf81128a
           name: init
           resources:
             limits:
@@ -168,4 +168,4 @@ spec:
         - name: git-secret
           secret:
             defaultMode: 288
-            secretName: kb-mcp-git
+            secretName: sklad-git

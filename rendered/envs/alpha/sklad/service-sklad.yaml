@@ -3,11 +3,11 @@ kind: Service
 metadata:
   annotations:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
-  name: kb-mcp
+  name: sklad
 spec:
   ports:
     - name: http
       port: 80
       targetPort: http
   selector:
-    app.kubernetes.io/name: kb-mcp
+    app.kubernetes.io/name: sklad

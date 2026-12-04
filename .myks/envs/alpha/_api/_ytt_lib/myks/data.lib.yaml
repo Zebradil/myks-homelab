@@ -85,7 +85,7 @@ environment:
     name: ""
   - proto: kasha
     name: ""
-  - proto: kb-mcp
+  - proto: sklad
     name: ""
   - proto: kured
     name: ""

@@ -11,7 +11,7 @@ gitIgnoredAuthors:
   # shortcut: the bot user's render commits on Renovate branches opened before the App switch; drop once none are open.
   - german.lashevich+github-zebradil-bot@gmail.com
 rebaseWhen: conflicted
-# Images in the private Harbor projects (e.g. zebradil/know-mcp) need a pull-only robot account.
+# Images in the private Harbor projects (e.g. zebradil/sklad) need a pull-only robot account.
 # The secrets live in the Mend developer portal, not in this repository.
 hostRules:
   - matchHost: oci.zebradil.dev

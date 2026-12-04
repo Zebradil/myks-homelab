@@ -3,14 +3,17 @@ kind: IngressRoute
 metadata:
   annotations:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
-  name: kb-share
+  name: kb-protected
 spec:
   entryPoints:
     - web
     - websecure
   routes:
     - kind: Rule
-      match: (Host(`kb.zebradil.dev`) || Host(`kb.junior.zebradil.dev`)) && PathPrefix(`/s/`)
+      match: Host(`kb.zebradil.dev`) || Host(`kb.junior.zebradil.dev`)
+      middlewares:
+        - name: chain-authelia-auth
+          namespace: authelia
       services:
-        - name: kb-mcp
+        - name: sklad
           port: http

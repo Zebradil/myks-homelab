@@ -3,5 +3,5 @@
 application:
   #! Pushes to GitHub and fetches JWKS from the public Authelia URL.
   restrictEgress: false
-  kbmcp:
+  sklad:
     kbRepo: git@github.com:zebradil/know.git

@@ -12,5 +12,5 @@ spec:
     - kind: Rule
       match: Host(`kb.lan.zebradil.dev`) || Host(`kb.junior.lan.zebradil.dev`) || Host(`kb.zebradil.dev`) || Host(`kb.junior.zebradil.dev`)
       services:
-        - name: kb-mcp
+        - name: sklad
           port: http

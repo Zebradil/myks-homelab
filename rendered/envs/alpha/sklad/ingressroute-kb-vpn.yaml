@@ -3,14 +3,14 @@ kind: IngressRoute
 metadata:
   annotations:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
-  name: kb-mcp
+  name: kb-vpn
 spec:
   entryPoints:
-    - web
-    - websecure
+    - vpn-web
+    - vpn-websecure
   routes:
     - kind: Rule
-      match: (Host(`kb-mcp.zebradil.dev`) || Host(`kb-mcp.junior.zebradil.dev`)) && (PathPrefix(`/mcp`) || PathPrefix(`/.well-known/oauth-protected-resource`))
+      match: Host(`kb.ts.zebradil.dev`) || Host(`kb.junior.ts.zebradil.dev`)
       services:
-        - name: kb-mcp
+        - name: sklad
           port: http

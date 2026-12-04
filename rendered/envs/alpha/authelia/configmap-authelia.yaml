@@ -419,8 +419,8 @@ data:
             revocation_endpoint_auth_signing_alg: 'RS256'
             pushed_authorization_request_endpoint_auth_method: 'none'
             pushed_authorization_request_endpoint_auth_signing_alg: 'RS256'
-          - client_id: 'kb-mcp'
-            client_name: 'kb-mcp'
+          - client_id: 'sklad'
+            client_name: 'sklad'
             public: true
             redirect_uris:
               - 'https://claude.ai/api/mcp/auth_callback'
@@ -430,7 +430,7 @@ data:
               - 'http://localhost:8787/callback'
               - 'https://www.cursor.com/agents/mcp/oauth/callback'
             audience:
-              - 'https://kb-mcp.zebradil.dev/mcp'
+              - 'https://sklad.zebradil.dev/mcp'
             scopes:
               - 'openid'
               - 'offline_access'
