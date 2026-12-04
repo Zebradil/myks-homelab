@@ -4,7 +4,7 @@
 application:
   sklad:
     #! renovate: datasource=docker
-    image: oci.zebradil.dev/zebradil/sklad:0.1.0
+    image: ghcr.io/zebradil/sklad:0.3.0
     #! SSH remote of the knowledge-base repo to clone on first boot and push to.
     #! Must be set in envs/alpha/_apps/sklad/app-data.ytt.yaml. The deploy key's
     #! public half (printed at provisioning) must be added to this repo with

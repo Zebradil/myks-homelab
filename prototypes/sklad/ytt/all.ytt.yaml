@@ -22,27 +22,27 @@
 #@ common_envs = {
 #@   "HOME": "/data/state",
 #@   "GIT_SSH_COMMAND": git_ssh_command,
-#@   "KBMCP_GIT__BRANCH": a.branch,
-#@   "KBMCP_KB_PATH": "/data/know",
-#@   "KBMCP_AUTH_DB_PATH": "/data/state/auth.sqlite",
+#@   "SKLAD_GIT__BRANCH": a.branch,
+#@   "SKLAD_KB_PATH": "/data/know",
+#@   "SKLAD_AUTH_DB_PATH": "/data/state/auth.sqlite",
 #@ }
 
-#@ init_envs = {"KBMCP_GIT__CLONE_URL": a.kbRepo} | common_envs
+#@ init_envs = {"SKLAD_GIT__CLONE_URL": a.kbRepo} | common_envs
 #@ main_envs = {
-#@   "KBMCP_WATCH": "false",
-#@   "KBMCP_LISTEN": "0.0.0.0:8080",
-#@   "KBMCP_METRICS_LISTEN": "0.0.0.0:9090",
-#@   "KBMCP_LOG_FORMAT": "json",
-#@   "KBMCP_GIT__AUTO_PUSH": "true",
-#@   "KBMCP_GIT__AUTO_PULL__ENABLED": "true",
-#@   "KBMCP_GIT__AUTO_PULL__STRATEGY": "rebase",
-#@   "KBMCP_GIT__REMOTE": "origin",
-#@   "KBMCP_OAUTH__ENABLED": "true",
-#@   "KBMCP_OAUTH__ISSUER": a.oauth.issuer,
-#@   "KBMCP_OAUTH__AUDIENCE": audience,
-#@   "KBMCP_OAUTH__JWKS_URI": a.oauth.jwksUri,
-#@   "KBMCP_WEB__ENABLED": "true",
-#@   "KBMCP_WEB__PUBLIC_BASE_URL": web_url,
+#@   "SKLAD_WATCH": "false",
+#@   "SKLAD_LISTEN": "0.0.0.0:8080",
+#@   "SKLAD_METRICS_LISTEN": "0.0.0.0:9090",
+#@   "SKLAD_LOG_FORMAT": "json",
+#@   "SKLAD_GIT__AUTO_PUSH": "true",
+#@   "SKLAD_GIT__AUTO_PULL__ENABLED": "true",
+#@   "SKLAD_GIT__AUTO_PULL__STRATEGY": "rebase",
+#@   "SKLAD_GIT__REMOTE": "origin",
+#@   "SKLAD_OAUTH__ENABLED": "true",
+#@   "SKLAD_OAUTH__ISSUER": a.oauth.issuer,
+#@   "SKLAD_OAUTH__AUDIENCE": audience,
+#@   "SKLAD_OAUTH__JWKS_URI": a.oauth.jwksUri,
+#@   "SKLAD_WEB__ENABLED": "true",
+#@   "SKLAD_WEB__PUBLIC_BASE_URL": web_url,
 #@ } | common_envs
 
 #@ build_envs = lambda x: [{"name": k, "value": v} for k, v in x.items()]
@@ -102,26 +102,21 @@ spec:
           args:
             - |
               set -eu
-              #! Sentinel gates the whole bootstrap, written only after clone AND
-              #! sklad init both succeed. If init dies after a successful clone,
-              #! the sentinel is absent so the next start retries init (clone is
-              #! re-skipped because .git already exists).
-              if [ ! -e /data/state/.kb-initialized ]; then
-                if [ ! -e /data/know/.git ]; then
-                  echo "KB checkout empty, cloning ${KBMCP_GIT__CLONE_URL}"
-                  git clone "${KBMCP_GIT__CLONE_URL}" /data/know
-                  #! Pin the working tree to the push branch regardless of the
-                  #! remote default (KBMCP_GIT__AUTO_PUSH targets KBMCP_GIT__BRANCH).
-                  git -C /data/know checkout -B "${KBMCP_GIT__BRANCH}"
-                fi
-                sklad init
-                touch /data/state/.kb-initialized
+              if [ ! -e /data/know/.git ]; then
+                echo "KB checkout empty, cloning ${SKLAD_GIT__CLONE_URL}"
+                git clone "${SKLAD_GIT__CLONE_URL}" /data/know
+                #! Pin the working tree to the push branch regardless of the
+                #! remote default (SKLAD_GIT__AUTO_PUSH targets SKLAD_GIT__BRANCH).
+                git -C /data/know checkout -B "${SKLAD_GIT__BRANCH}"
               fi
               #! The server refuses to start on a KB without the definition its
               #! version needs, so catch up with the remote before it starts.
               #! --ff-only leaves a diverged checkout untouched for auto_pull.
-              git -C /data/know pull --ff-only origin "${KBMCP_GIT__BRANCH}" ||
+              git -C /data/know pull --ff-only origin "${SKLAD_GIT__BRANCH}" ||
                 echo "git pull failed; starting on the local checkout"
+              #! On every start, not once: an image upgrade can require new
+              #! .gitignore patterns, and init commits only what is missing.
+              sklad init
           env: #@ build_envs(init_envs)
           resources:
             requests:
@@ -226,8 +221,8 @@ spec:
           #! fetches in a row. behind_remote == 1 covers a diverged or
           #! mid-rebase repo, after which the pull loop stops counting.
           expr: >-
-            (sum(increase(kbmcp_git_pull_total{result!~"up_to_date|updated"}[30m])) > 0
-            unless sum(increase(kbmcp_git_pull_total{result=~"up_to_date|updated"}[30m])) > 0)
+            (sum(increase(sklad_git_pull_total{result!~"up_to_date|updated"}[30m])) > 0
+            unless sum(increase(sklad_git_pull_total{result=~"up_to_date|updated"}[30m])) > 0)
             or max(kb_repo_behind_remote) == 1
           for: 15m
           labels:
@@ -242,8 +237,8 @@ spec:
           #! Push runs only after a write, so this is silent while the KB is idle;
           #! SkladGitPullFailing covers that case for auth and network faults.
           expr: >-
-            sum(increase(kbmcp_git_auto_push_failures_total[1h])) > 0
-            unless sum(increase(kbmcp_git_auto_push_total[1h])) > 0
+            sum(increase(sklad_git_auto_push_failures_total[1h])) > 0
+            unless sum(increase(sklad_git_auto_push_total[1h])) > 0
           labels:
             severity: warning
           annotations:

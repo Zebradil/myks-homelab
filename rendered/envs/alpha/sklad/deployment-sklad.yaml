@@ -20,45 +20,45 @@ spec:
     spec:
       containers:
         - env:
-            - name: KBMCP_WATCH
+            - name: SKLAD_WATCH
               value: "false"
-            - name: KBMCP_LISTEN
+            - name: SKLAD_LISTEN
               value: 0.0.0.0:8080
-            - name: KBMCP_METRICS_LISTEN
+            - name: SKLAD_METRICS_LISTEN
               value: 0.0.0.0:9090
-            - name: KBMCP_LOG_FORMAT
+            - name: SKLAD_LOG_FORMAT
               value: json
-            - name: KBMCP_GIT__AUTO_PUSH
+            - name: SKLAD_GIT__AUTO_PUSH
               value: "true"
-            - name: KBMCP_GIT__AUTO_PULL__ENABLED
+            - name: SKLAD_GIT__AUTO_PULL__ENABLED
               value: "true"
-            - name: KBMCP_GIT__AUTO_PULL__STRATEGY
+            - name: SKLAD_GIT__AUTO_PULL__STRATEGY
               value: rebase
-            - name: KBMCP_GIT__REMOTE
+            - name: SKLAD_GIT__REMOTE
               value: origin
-            - name: KBMCP_OAUTH__ENABLED
+            - name: SKLAD_OAUTH__ENABLED
               value: "true"
-            - name: KBMCP_OAUTH__ISSUER
+            - name: SKLAD_OAUTH__ISSUER
               value: https://auth.zebradil.dev
-            - name: KBMCP_OAUTH__AUDIENCE
+            - name: SKLAD_OAUTH__AUDIENCE
               value: https://sklad.zebradil.dev/mcp
-            - name: KBMCP_OAUTH__JWKS_URI
+            - name: SKLAD_OAUTH__JWKS_URI
               value: https://auth.zebradil.dev/jwks.json
-            - name: KBMCP_WEB__ENABLED
+            - name: SKLAD_WEB__ENABLED
               value: "true"
-            - name: KBMCP_WEB__PUBLIC_BASE_URL
+            - name: SKLAD_WEB__PUBLIC_BASE_URL
               value: https://kb.zebradil.dev
             - name: HOME
               value: /data/state
             - name: GIT_SSH_COMMAND
               value: ssh -i /secrets/git-key -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/secrets/known_hosts
-            - name: KBMCP_GIT__BRANCH
+            - name: SKLAD_GIT__BRANCH
               value: main
-            - name: KBMCP_KB_PATH
+            - name: SKLAD_KB_PATH
               value: /data/know
-            - name: KBMCP_AUTH_DB_PATH
+            - name: SKLAD_AUTH_DB_PATH
               value: /data/state/auth.sqlite
-          image: oci.zebradil.dev/zebradil/sklad@sha256:58672f4220dfc2e1bd27238c9f210a00c2372dc3ab2886e32edfe5b3cf81128a
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/sklad@sha256:46f3fed1df0be4d116948fdf389c2ffdd15942e6baf93f628bc1c6809e5e2a20
           livenessProbe:
             httpGet:
               path: /healthz
@@ -100,43 +100,38 @@ spec:
         - args:
             - |
               set -eu
-              #! Sentinel gates the whole bootstrap, written only after clone AND
-              #! sklad init both succeed. If init dies after a successful clone,
-              #! the sentinel is absent so the next start retries init (clone is
-              #! re-skipped because .git already exists).
-              if [ ! -e /data/state/.kb-initialized ]; then
-                if [ ! -e /data/know/.git ]; then
-                  echo "KB checkout empty, cloning ${KBMCP_GIT__CLONE_URL}"
-                  git clone "${KBMCP_GIT__CLONE_URL}" /data/know
-                  #! Pin the working tree to the push branch regardless of the
-                  #! remote default (KBMCP_GIT__AUTO_PUSH targets KBMCP_GIT__BRANCH).
-                  git -C /data/know checkout -B "${KBMCP_GIT__BRANCH}"
-                fi
-                sklad init
-                touch /data/state/.kb-initialized
+              if [ ! -e /data/know/.git ]; then
+                echo "KB checkout empty, cloning ${SKLAD_GIT__CLONE_URL}"
+                git clone "${SKLAD_GIT__CLONE_URL}" /data/know
+                #! Pin the working tree to the push branch regardless of the
+                #! remote default (SKLAD_GIT__AUTO_PUSH targets SKLAD_GIT__BRANCH).
+                git -C /data/know checkout -B "${SKLAD_GIT__BRANCH}"
               fi
               #! The server refuses to start on a KB without the definition its
               #! version needs, so catch up with the remote before it starts.
               #! --ff-only leaves a diverged checkout untouched for auto_pull.
-              git -C /data/know pull --ff-only origin "${KBMCP_GIT__BRANCH}" ||
+              git -C /data/know pull --ff-only origin "${SKLAD_GIT__BRANCH}" ||
                 echo "git pull failed; starting on the local checkout"
+              #! On every start, not once: an image upgrade can require new
+              #! .gitignore patterns, and init commits only what is missing.
+              sklad init
           command:
             - /bin/sh
             - -c
           env:
-            - name: KBMCP_GIT__CLONE_URL
+            - name: SKLAD_GIT__CLONE_URL
               value: git@github.com:zebradil/know.git
             - name: HOME
               value: /data/state
             - name: GIT_SSH_COMMAND
               value: ssh -i /secrets/git-key -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/secrets/known_hosts
-            - name: KBMCP_GIT__BRANCH
+            - name: SKLAD_GIT__BRANCH
               value: main
-            - name: KBMCP_KB_PATH
+            - name: SKLAD_KB_PATH
               value: /data/know
-            - name: KBMCP_AUTH_DB_PATH
+            - name: SKLAD_AUTH_DB_PATH
               value: /data/state/auth.sqlite
-          image: oci.zebradil.dev/zebradil/sklad@sha256:58672f4220dfc2e1bd27238c9f210a00c2372dc3ab2886e32edfe5b3cf81128a
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/sklad@sha256:46f3fed1df0be4d116948fdf389c2ffdd15942e6baf93f628bc1c6809e5e2a20
           name: init
           resources:
             limits:
