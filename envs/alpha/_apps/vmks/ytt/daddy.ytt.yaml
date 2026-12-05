@@ -37,6 +37,40 @@ spec:
     - targets:
         -  #@ address + ":9835"
 
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMStaticScrape
+metadata:
+  name: daddy-cadvisor
+spec:
+  jobName: daddy-cadvisor
+  targetEndpoints:
+    - targets:
+        -  #@ address + ":9102"
+      path: /cadvisor/metrics
+      metricRelabelConfigs:
+        #! The parent cgroup accounts for its delegated children.
+        - action: keep
+          sourceLabels: [__name__]
+          regex: container_(cpu_usage_seconds_total|memory_working_set_bytes|blkio_device_usage_total)
+        - action: keep
+          sourceLabels: [id]
+          regex: '/system\.slice/(buildkit|nix-daemon|kasha|jellyfin)\.service'
+        - sourceLabels: [id]
+          regex: '/system\.slice/(.+)\.service'
+          targetLabel: unit
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMStaticScrape
+metadata:
+  name: daddy-buildkit
+spec:
+  jobName: daddy-buildkit
+  targetEndpoints:
+    - targets:
+        -  #@ address + ":9102"
+      path: /buildkit/metrics
+
 #! Grafana.com dashboard 14574 (revision 20), maintained with nvidia_gpu_exporter. It already
 #! binds every panel to a `datasource` variable, so it needs no rewriting.
 --- #@ gen_dashboard("nvidia-gpu-dashboard.json")

@@ -1,0 +1,25 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMStaticScrape
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: daddy-cadvisor
+spec:
+  jobName: daddy-cadvisor
+  targetEndpoints:
+    - metricRelabelConfigs:
+        - action: keep
+          regex: container_(cpu_usage_seconds_total|memory_working_set_bytes|blkio_device_usage_total)
+          sourceLabels:
+            - __name__
+        - action: keep
+          regex: /system\.slice/(buildkit|nix-daemon|kasha|jellyfin)\.service
+          sourceLabels:
+            - id
+        - regex: /system\.slice/(.+)\.service
+          sourceLabels:
+            - id
+          targetLabel: unit
+      path: /cadvisor/metrics
+      targets:
+        - 192.168.0.101:9102
