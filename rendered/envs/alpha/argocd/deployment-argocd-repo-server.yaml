@@ -37,7 +37,7 @@ spec:
                     app.kubernetes.io/name: argocd-repo-server
                 topologyKey: kubernetes.io/hostname
               weight: 100
-      automountServiceAccountToken: true
+      automountServiceAccountToken: false
       containers:
         - args:
             - /usr/local/bin/argocd-repo-server
@@ -340,7 +340,7 @@ spec:
               value: /helm-working-dir
             - name: HELM_DATA_HOME
               value: /helm-working-dir
-          image: oci.zebradil.dev/quay.io-cache/argoproj/argocd@sha256:bbcc3b6e79c5963439bdc5170f6e20a52365b41878133fac5ce8d6810d2641dc
+          image: oci.zebradil.dev/quay.io-cache/argoproj/argocd@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d
           livenessProbe:
             failureThreshold: 3
             httpGet:
@@ -407,7 +407,7 @@ spec:
                 secretKeyRef:
                   key: key
                   name: sops-age-key
-          image: oci.zebradil.dev/registry.access.redhat.com-cache/ubi8@sha256:a5aa7d35f420bc5cc1a6db1987d62b60c054f836cf59ea1262e1b30fb960364e
+          image: oci.zebradil.dev/registry.access.redhat.com-cache/ubi8@sha256:27bbeae0316ffa318f3ec15ce24a199127d8d02bb208bb09f15f3fbba9bd6ed2
           name: vals
           resources:
             limits:
@@ -440,7 +440,7 @@ spec:
           command:
             - sh
             - -c
-          image: oci.zebradil.dev/quay.io-cache/argoproj/argocd@sha256:bbcc3b6e79c5963439bdc5170f6e20a52365b41878133fac5ce8d6810d2641dc
+          image: oci.zebradil.dev/quay.io-cache/argoproj/argocd@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d
           name: copyutil
           resources:
             limits:
@@ -472,7 +472,7 @@ spec:
           env:
             - name: VALS_VERSION
               value: v0.43.1
-          image: oci.zebradil.dev/registry.access.redhat.com-cache/ubi8@sha256:a5aa7d35f420bc5cc1a6db1987d62b60c054f836cf59ea1262e1b30fb960364e
+          image: oci.zebradil.dev/registry.access.redhat.com-cache/ubi8@sha256:27bbeae0316ffa318f3ec15ce24a199127d8d02bb208bb09f15f3fbba9bd6ed2
           name: download-tools
           resources:
             limits:
