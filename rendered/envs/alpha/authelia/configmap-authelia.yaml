@@ -423,6 +423,7 @@ data:
             client_name: 'sklad'
             public: true
             redirect_uris:
+              - 'https://chatgpt.com/connector_platform_oauth_redirect'
               - 'https://claude.ai/api/mcp/auth_callback'
               - 'https://claude.com/api/mcp/auth_callback'
               - 'http://127.0.0.1/mcp/oauth/callback'

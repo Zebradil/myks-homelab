@@ -21,7 +21,7 @@ spec:
   template:
     metadata:
       annotations:
-        authelia.com/checksum-config: 96c9fc385350fe2d98f77e53b0b5475a1f6375f6946d0d816307aef992727374
+        authelia.com/checksum-config: 8cf5a6d941e518b822ffd4f4449015d7bc474cdf3b744b99742ddfec32e32d89
       labels:
         app.kubernetes.io/instance: authelia
         app.kubernetes.io/name: authelia
