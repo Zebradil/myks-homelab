@@ -20,6 +20,12 @@ application:
     memoryGi: 0
     #@schema/validation min=1
     memoryLimitGi: 0
+    #! Per-repository memoryLimitGi for repositories whose jobs need more.
+    memoryLimitGiByRepo:
+      #@schema/validation min_len=1
+      - repo: ''
+        #@schema/validation min=1
+        memoryLimitGi: 0
   #! daddy: Nix builds as `nixci` (SSH), the kasha box (HTTPS) and BuildKit (mTLS).
   #@schema/validation min_len=1
   daddyAddress: ''

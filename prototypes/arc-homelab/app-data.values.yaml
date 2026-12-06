@@ -18,6 +18,11 @@ application:
     cpu: '1'
     memoryGi: 3
     memoryLimitGi: 6
+    memoryLimitGiByRepo:
+      #! The check job evaluates every NixOS host in one process (`nix flake
+      #! check`): about 6 GiB with eight hosts, growing with each one added.
+      - repo: znix
+        memoryLimitGi: 10
   daddyAddress: 192.168.0.101
   daddyHostKey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIunTmGGD83WKotySV3vBD5aD/luU8p1sYCu8UxlyvwK
 argocd:

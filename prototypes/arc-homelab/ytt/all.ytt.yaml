@@ -1,5 +1,6 @@
 #@ load("@ytt:data", "data")
 #@ load("/secrets.star", "sops")
+#@ load("@ytt:assert", "assert")
 
 #@ dv = data.values
 #@ a = dv.application
@@ -8,6 +9,12 @@
 #@ node_join = ' * on(instance) group_left(node) max by (instance, node) (label_replace(kube_node_info, "instance", "$1:9100", "internal_ip", "(.*)"))'
 #@ runner = 'namespace="{}",container="runner"'.format(dv.myks.context.app)
 #@ daddy_store = 'instance="{}:9100",mountpoint="/nix/store"'.format(a.daddyAddress)
+#@ for o in a.runner.memoryLimitGiByRepo:
+#@   if o.repo not in a.repos:
+#@     assert.fail("runner.memoryLimitGiByRepo: {} is not in repos".format(o.repo))
+#@   end
+#@ end
+#@ max_memory_limit_gi = max([a.runner.memoryLimitGi] + [o.memoryLimitGi for o in a.runner.memoryLimitGiByRepo])
 
 ---
 apiVersion: v1
@@ -96,8 +103,9 @@ metadata:
 spec:
   hard:
     pods: #@ str(a.maxRunners)
-    #! The quota counts limits, so it fits exactly maxRunners runner pods.
-    limits.memory: #@ "{}Gi".format(a.maxRunners * a.runner.memoryLimitGi)
+    #! The quota counts limits; sized by the largest one, so maxRunners pods of
+    #! any one repository fit.
+    limits.memory: #@ "{}Gi".format(a.maxRunners * max_memory_limit_gi)
 ---
 #! Below every homelab service (priority 0): runners are evicted first under
 #! pressure and never evict anything themselves.
@@ -190,7 +198,8 @@ spec:
             description: >-
               {{ $labels.pod }} on {{ $labels.node }} uses {{ $value | humanizePercentage }} of its memory limit; at the
               limit the kernel OOM-kills inside the pod and the job usually fails. If this repeats, find the job (the pod name
-              carries the repository) and raise `runner.memoryLimitGi` or move the heavy step to daddy.
+              carries the repository) and raise its limit (`runner.memoryLimitGiByRepo`) or move the heavy step to
+              daddy.
         - alert: HomelabBuilderStoreLowSpace
           expr: #@ "node_filesystem_avail_bytes{" + daddy_store + "} / node_filesystem_size_bytes{" + daddy_store + "} < 0.15"
           for: 15m

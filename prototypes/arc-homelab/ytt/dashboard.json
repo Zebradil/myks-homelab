@@ -1990,7 +1990,7 @@
         "spec": {
           "id": 16,
           "title": "Runner pod memory",
-          "description": "Working set per runner pod; request and limit come from the data values `runner.memoryGi` and `runner.memoryLimitGi`.",
+          "description": "Working set per runner pod; request and limit come from the data values `runner.memoryGi` and `runner.memoryLimitGi`; repositories in `runner.memoryLimitGiByRepo` have a higher limit than the line shows.",
           "links": [],
           "data": {
             "kind": "QueryGroup",

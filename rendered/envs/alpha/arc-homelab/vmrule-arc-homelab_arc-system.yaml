@@ -34,7 +34,7 @@ spec:
             severity: warning
         - alert: HomelabRunnerPodMemoryNearLimit
           annotations:
-            description: '{{ $labels.pod }} on {{ $labels.node }} uses {{ $value | humanizePercentage }} of its memory limit; at the limit the kernel OOM-kills inside the pod and the job usually fails. If this repeats, find the job (the pod name carries the repository) and raise `runner.memoryLimitGi` or move the heavy step to daddy.'
+            description: '{{ $labels.pod }} on {{ $labels.node }} uses {{ $value | humanizePercentage }} of its memory limit; at the limit the kernel OOM-kills inside the pod and the job usually fails. If this repeats, find the job (the pod name carries the repository) and raise its limit (`runner.memoryLimitGiByRepo`) or move the heavy step to daddy.'
             summary: Runner pod {{ $labels.pod }} is close to its memory limit
           expr: max by (pod, node) (container_memory_working_set_bytes{namespace="arc-homelab",container="runner"} / (container_spec_memory_limit_bytes{namespace="arc-homelab",container="runner"} > 0)) >= 0.9
           for: 1m

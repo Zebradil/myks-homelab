@@ -7,6 +7,7 @@
 #@ chart = dv.myks.context.helm.chart
 #@ if chart.startswith(a._.chartPrefix):
 #@ repo = chart[len(a._.chartPrefix):]
+#@ memory_limit_gi = {o.repo: o.memoryLimitGi for o in a.runner.memoryLimitGiByRepo}.get(repo, a.runner.memoryLimitGi)
 #@ key_path = "/etc/nixci/id_ed25519"
 #@ nixci_store = "ssh-ng://nixci@{}?ssh-key={}&base64-ssh-public-host-key={}".format(a.daddyAddress, key_path, base64.encode(a.daddyHostKey))
 ---
@@ -54,7 +55,7 @@ template:
     containers:
       - name: runner
         #! Jobs mostly evaluate and wait on daddy; heavy builds run there.
-        resources: #@ res(a.runner.cpu, "{}Gi".format(a.runner.memoryGi), "{}Gi".format(a.runner.memoryLimitGi))
+        resources: #@ res(a.runner.cpu, "{}Gi".format(a.runner.memoryGi), "{}Gi".format(memory_limit_gi))
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:

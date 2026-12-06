@@ -6,7 +6,7 @@ metadata:
     actions.github.com/cleanup-manager-role-binding: homelab-znix-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-znix-gha-rs-manager
     actions.github.com/cleanup-no-permission-service-account-name: homelab-znix-gha-rs-no-permission
-    actions.github.com/values-hash: df0c0f933f328195d8bde21420023e9afe26d93504d3f320d9dd60f7ee96481
+    actions.github.com/values-hash: 638bebf0e2f60edff30e7c57615c098391d415f95f2ddf6565c91b85e76136a
   labels:
     actions.github.com/scale-set-name: homelab-znix
     actions.github.com/scale-set-namespace: arc-homelab
@@ -55,7 +55,7 @@ spec:
           name: runner
           resources:
             limits:
-              memory: 6Gi
+              memory: 10Gi
             requests:
               cpu: "1"
               memory: 3Gi
