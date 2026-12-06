@@ -5,9 +5,9 @@ directories:
       name: argo-cd
       repository:
         url: https://argoproj.github.io/argo-helm
-      version: 10.18.3
+      version: 10.20.0
     lazy: true
     path: .
-  path: .myks/vendir-cache/helm-argo-cd-10.18.3-1ec69dd1b3a1ae43/data
+  path: .myks/vendir-cache/helm-argo-cd-10.20.0-6548fedc5400b3f1/data
 kind: Config
 minimumRequiredVersion: ""
