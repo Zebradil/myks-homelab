@@ -1,0 +1,10 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: cd49d85d0f36050fa0e7ca79a60d2788ebd2e5fdd436125219fff3d2a948a0cc
+    helmChart:
+      appVersion: 18.7.0
+      version: 18.12.30
+    path: .
+  path: .myks/vendir-cache/helm-postgresql-18.12.30-6a59f463c8dd32bb/data
+kind: LockConfig
