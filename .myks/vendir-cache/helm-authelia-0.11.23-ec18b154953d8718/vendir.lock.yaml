@@ -1,0 +1,10 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: 5799fb5b7b1046fe5d327716f29b865c2fca5400d983ac025488e04a60fcdc70
+    helmChart:
+      appVersion: 4.39.24
+      version: 0.11.23
+    path: .
+  path: .myks/vendir-cache/helm-authelia-0.11.23-ec18b154953d8718/data
+kind: LockConfig
