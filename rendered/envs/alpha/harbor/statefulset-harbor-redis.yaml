@@ -74,6 +74,7 @@ spec:
             - mountPath: /var/lib/redis
               name: data
               subPath: null
+      priorityClassName: homelab-stateful
       securityContext:
         fsGroup: 999
         runAsUser: 999

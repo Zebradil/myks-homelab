@@ -126,6 +126,7 @@ core:
   resources: #@ res("10m", "128Mi", "256Mi")
 database:
   internal:
+    priorityClassName: homelab-stateful
     resources: #@ res("20m", "256Mi", "512Mi")
     initContainer:
       permissions:
@@ -138,6 +139,7 @@ portal:
   resources: #@ res("10m", "16Mi", "64Mi")
 redis:
   internal:
+    priorityClassName: homelab-stateful
     resources: #@ res("10m", "32Mi", "128Mi")
 registry:
   registry:

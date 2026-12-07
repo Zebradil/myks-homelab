@@ -10,6 +10,7 @@ image:
 networkPolicy:
   allowExternalEgress: false
 master:
+  priorityClassName: homelab-stateful
   persistence:
     enabled: false
   resources: #@ res("30m", "16Mi", "128Mi")

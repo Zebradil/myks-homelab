@@ -1,0 +1,11 @@
+---
+#! Databases and caches on iSCSI volumes. Kubelet shutdown ordering by priority
+#! stops them after the apps that write to them. Never preempts other pods.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: homelab-stateful
+value: 100000
+preemptionPolicy: Never
+globalDefault: false
+description: Databases and caches on iSCSI volumes; stopped after their clients on node shutdown.

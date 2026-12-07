@@ -54,6 +54,7 @@ spec:
           volumeMounts:
             - mountPath: /var/lib/postgresql
               name: data
+      priorityClassName: homelab-stateful
       securityContext:
         fsGroup: 70
         runAsGroup: 70

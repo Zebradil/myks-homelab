@@ -123,6 +123,7 @@ spec:
               name: empty-dir
               subPath: tmp-dir
       enableServiceLinks: true
+      priorityClassName: homelab-stateful
       securityContext:
         fsGroup: 1001
         fsGroupChangePolicy: Always
