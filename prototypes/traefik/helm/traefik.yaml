@@ -8,6 +8,9 @@ providers:
   kubernetesCRD:
     allowCrossNamespace: true
 
+#! Ingress for every app.
+priorityClassName: system-cluster-critical
+
 hostNetwork: true
 deployment:
   dnsPolicy: ClusterFirstWithHostNet

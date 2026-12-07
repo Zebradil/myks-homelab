@@ -127,6 +127,7 @@ spec:
               name: client-info
               readOnly: true
       hostNetwork: true
+      priorityClassName: system-cluster-critical
       serviceAccountName: csi-controller-sa
       volumes:
         - emptyDir: {}

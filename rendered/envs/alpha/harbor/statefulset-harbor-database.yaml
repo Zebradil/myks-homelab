@@ -113,6 +113,7 @@ spec:
             - mountPath: /var/lib/postgresql/data
               name: database-data
               subPath: null
+      priorityClassName: homelab-stateful
       securityContext:
         fsGroup: 999
         runAsUser: 999

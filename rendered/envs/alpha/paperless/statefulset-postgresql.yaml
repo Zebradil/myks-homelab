@@ -146,6 +146,7 @@ spec:
       enableServiceLinks: true
       hostIPC: false
       hostNetwork: false
+      priorityClassName: homelab-stateful
       securityContext:
         fsGroup: 1001
         fsGroupChangePolicy: Always

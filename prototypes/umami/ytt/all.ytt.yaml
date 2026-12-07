@@ -99,6 +99,7 @@ spec:
     metadata:
       labels: #@ pg_labels
     spec:
+      priorityClassName: homelab-stateful
       containers:
         - name: postgresql
           image: #@ pg.image
