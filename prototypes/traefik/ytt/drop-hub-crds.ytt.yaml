@@ -1,0 +1,9 @@
+#@ load("@ytt:overlay", "overlay")
+
+#@ hub_crds = overlay.subset({"kind": "CustomResourceDefinition", "spec": {"group": "hub.traefik.io"}})
+
+#! The chart always ships Traefik Hub CRDs. Traefik Proxy never reads them and
+#! nothing here creates them, while they cost k3s apiserver memory (#1195).
+#@overlay/match by=hub_crds, expects="0+"
+#@overlay/remove
+---

@@ -1,0 +1,13 @@
+---
+#! vm-operator converts only ServiceMonitor, PodMonitor, PrometheusRule, Probe,
+#! ScrapeConfig and AlertmanagerConfig. The other kinds have no objects and no
+#! controller, while their large schemas cost k3s apiserver memory (#1195).
+crds:
+  alertmanagers:
+    enabled: false
+  prometheusagents:
+    enabled: false
+  prometheuses:
+    enabled: false
+  thanosrulers:
+    enabled: false
