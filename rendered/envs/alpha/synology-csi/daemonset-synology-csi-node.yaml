@@ -82,6 +82,7 @@ spec:
             - mountPath: /dev
               name: device-dir
       hostNetwork: true
+      priorityClassName: system-node-critical
       serviceAccount: csi-node-sa
       volumes:
         - hostPath:
