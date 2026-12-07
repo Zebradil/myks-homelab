@@ -11,6 +11,7 @@ VALIDATION_MSG="Environment variable must be set"
 : "${PR_STATE:?$VALIDATION_MSG}"
 : "${PR_DRAFT:?$VALIDATION_MSG}"
 : "${APPROVER_LOGIN:?$VALIDATION_MSG}"
+: "${GITHUB_EVENT_PATH:?$VALIDATION_MSG}"
 # This is boolean, but also can be null, do not error on empty value
 : "${PR_MERGEABLE?$VALIDATION_MSG}"
 
@@ -65,6 +66,13 @@ function decide() {
 
   return 0
 }
+
+# GitHub refuses a review from the pull request's own author, and that author cannot hold an approval to dismiss.
+PR_AUTHOR=$(jq -r .pull_request.user.login "$GITHUB_EVENT_PATH")
+if [[ $PR_AUTHOR == "$APPROVER_LOGIN" ]]; then
+  echo "::notice::Pull request is authored by $APPROVER_LOGIN, which cannot approve it; skipping"
+  exit 0
+fi
 
 APPROVAL_ID=$(get_approval_id)
 
