@@ -8,12 +8,13 @@ VALIDATION_MSG="Environment variable must be set"
 : "${GITHUB_BASE_REF:?$VALIDATION_MSG}"
 : "${GITHUB_HEAD_REF:?$VALIDATION_MSG}"
 : "${PR_NUMBER:?$VALIDATION_MSG}"
-: "${PR_STATE:?$VALIDATION_MSG}"
-: "${PR_DRAFT:?$VALIDATION_MSG}"
 : "${APPROVER_LOGIN:?$VALIDATION_MSG}"
 : "${GITHUB_EVENT_PATH:?$VALIDATION_MSG}"
-# This is boolean, but also can be null, do not error on empty value
-: "${PR_MERGEABLE?$VALIDATION_MSG}"
+
+# Only Renovate's dependency bumps are approved automatically; everything else needs a human review.
+ALLOWED_AUTHOR="renovate[bot]"
+# Changes to CI, its trust policy, Renovate's config or secrets need a human review even with no rendered diff.
+PROTECTED_PATHS='^(\.github/|renovate\.)|\.sops\.ya?ml$'
 
 function gh_api() {
   gh api \
@@ -28,38 +29,71 @@ function get_approval_id() {
     --jq ".[] | select(.user.login == \"$APPROVER_LOGIN\" and .state == \"APPROVED\") | .id"
 }
 
+# On refusal, sets REASON for the log and the dismissal message.
 function decide() {
   OK=🟢
   NO=🔴
 
-  if [[ $PR_STATE == closed ]]; then
-    echo "::notice::$NO Pull request is closed"
+  if [[ $PR_AUTHOR != "$ALLOWED_AUTHOR" ]]; then
+    REASON="Pull request is authored by $PR_AUTHOR, not $ALLOWED_AUTHOR"
+    echo "::notice::$NO $REASON"
+    return 1
+  fi
+  echo "::notice::$OK Pull request is authored by $ALLOWED_AUTHOR"
+
+  # Read live, not from the event payload: a run can start from an event older than the pull request's current state.
+  local state is_draft mergeable
+  read -r state is_draft mergeable < <(
+    gh pr view "$PR_NUMBER" --json state,isDraft,mergeable --jq '"\(.state) \(.isDraft) \(.mergeable)"'
+  )
+
+  if [[ $state != OPEN ]]; then
+    REASON="Pull request is ${state,,}"
+    echo "::notice::$NO $REASON"
     return 1
   fi
   echo "::notice::$OK Pull request is open"
 
-  if [[ $PR_DRAFT == true ]]; then
-    echo "::notice::$NO Pull request is a draft"
+  if [[ $is_draft == true ]]; then
+    REASON="Pull request is a draft"
+    echo "::notice::$NO $REASON"
     return 1
   fi
   echo "::notice::$OK Pull request is not a draft"
 
-  if [[ $PR_MERGEABLE == false ]]; then
-    echo "::notice::$NO Pull request is not mergeable"
+  # UNKNOWN means GitHub has not computed it yet; only a known conflict refuses.
+  if [[ $mergeable == CONFLICTING ]]; then
+    REASON="Pull request is not mergeable"
+    echo "::notice::$NO $REASON"
     return 1
   fi
   echo "::notice::$OK Pull request is mergeable"
 
   export GIT_CONFIG_SYSTEM="$GITHUB_WORKSPACE/hack/git/gitconfig"
   gh pr checkout "$PR_NUMBER"
+  local range="origin/$GITHUB_BASE_REF...origin/$GITHUB_HEAD_REF"
+
+  local protected
+  protected=$(git diff --name-only "$range" | grep -E "$PROTECTED_PATHS" || true)
+  if [[ -n $protected ]]; then
+    echo "::group::Protected paths"
+    echo "$protected"
+    echo "::endgroup::"
+    REASON="Pull request changes CI, Renovate or secrets files"
+    echo "::notice::$NO $REASON"
+    return 1
+  fi
+  echo "::notice::$OK No changes to CI, Renovate or secrets files"
+
   # `git diff --exit-code` returns 1 even if the command returns no output. This is why changes are detected
   # by checking its output instead of its exit code.
-  DIFF=$(git diff "origin/$GITHUB_BASE_REF...origin/$GITHUB_HEAD_REF" -- rendered)
+  DIFF=$(git diff "$range" -- rendered)
   if [[ -n $DIFF ]]; then
     echo "::group::Diff"
     echo "$DIFF"
     echo "::endgroup::"
-    echo "::notice::$NO Significant changes in rendered manifests"
+    REASON="Significant changes in rendered manifests"
+    echo "::notice::$NO $REASON"
     return 1
   fi
   echo "::notice::$OK No significant changes in rendered manifests"
@@ -89,7 +123,7 @@ else
   if [[ -n $APPROVAL_ID ]]; then
     gh_api --method PUT \
       "/repos/{owner}/{repo}/pulls/$PR_NUMBER/reviews/$APPROVAL_ID/dismissals" \
-      --raw-field message="Review dismissed (TODO: add details)"
+      --raw-field message="Auto-approval withdrawn: $REASON"
     echo "::notice::Dismissed!"
   else
     echo "::notice::No approval to dismiss"
