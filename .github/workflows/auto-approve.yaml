@@ -18,7 +18,8 @@ jobs:
   auto-approve:
     runs-on: ubuntu-latest
     concurrency:
-      group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}'
+      # Fixed name: github.workflow differs between a direct run and the call from render-myks.yaml.
+      group: auto-approve-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     permissions:
       contents: read
@@ -35,18 +36,16 @@ jobs:
         env:
           GITHUB_CONTEXT: ${{ toJson(github) }}
         run: echo "$GITHUB_CONTEXT"
+      # The policy code comes from the default branch, so the pull request cannot change it in the run that holds the
+      # approval token; the script fetches the pull request only as data to diff.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
       - name: Approve or dismiss approval
         id: decision
         env:
           GH_TOKEN: ${{ steps.sts.outputs.token }}
           APPROVER_LOGIN: zebradil[bot]
-        run: |
-          export PR_NUMBER=${{ github.event.pull_request.number }}
-          export PR_STATE=${{ github.event.pull_request.state }}
-          export PR_DRAFT=${{ github.event.pull_request.draft }}
-          export PR_MERGEABLE=${{ github.event.pull_request.mergeable }}
-
-          ./.github/scripts/auto-approve.sh
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: ./.github/scripts/auto-approve.sh

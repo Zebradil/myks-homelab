@@ -86,8 +86,9 @@ authoring secrets, use `sops` to encrypt files before committing.
 3. Auto-commits rendered output back to the branch as the `zebradil` GitHub App (token from octo-sts)
 4. Sets a commit status for the PR check
 
-**`.github/workflows/auto-approve.yaml`** — Auto-approves PRs that only contain insignificant changes (e.g., version
-bumps with no meaningful manifest diff).
+**`.github/workflows/auto-approve.yaml`** — Auto-approves Renovate PRs with no significant diff under `rendered/` (image,
+version and checksum changes are ignored) that leave `.github/`, `renovate.*` and sops files untouched, and dismisses
+that approval when a PR stops qualifying. The decision script runs from the default branch, never from the PR.
 
 ### Plugins (`plugins/`)
 
