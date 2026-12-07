@@ -5,9 +5,9 @@ directories:
       name: harbor
       repository:
         url: https://helm.goharbor.io
-      version: 1.19.4
+      version: 1.19.5
     lazy: true
     path: .
-  path: .myks/vendir-cache/helm-harbor-1.19.4-16cd2df49d8c2214/data
+  path: .myks/vendir-cache/helm-harbor-1.19.5-33522e0cb69cf583/data
 kind: Config
 minimumRequiredVersion: ""
