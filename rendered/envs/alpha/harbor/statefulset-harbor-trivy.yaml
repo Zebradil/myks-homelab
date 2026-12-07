@@ -26,7 +26,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/secret: b9f9d28c59c2ce90bb227c87d8b772c2937e8f16dd429ffad4c83406a953fd1d
+        checksum/secret: 997e4b0043c6588c0859fc3a43c8e8c8dbc7a0827221f5274b319209bb6ea0b1
       labels:
         app: harbor
         app.kubernetes.io/component: trivy

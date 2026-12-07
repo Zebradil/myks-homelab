@@ -1,0 +1,10 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: 662f1022c7a59326592dfb1960df4422b9cec346bc147ff42cee55a2accd3d67
+    helmChart:
+      appVersion: 2.15.5
+      version: 1.19.5
+    path: .
+  path: .myks/vendir-cache/helm-harbor-1.19.5-33522e0cb69cf583/data
+kind: LockConfig

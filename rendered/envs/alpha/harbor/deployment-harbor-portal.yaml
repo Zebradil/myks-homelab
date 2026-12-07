@@ -25,7 +25,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/configmap: 3ad12b5d4f6a80f50e2fdd9664685882e164179aa58026286635cd71744d52f0
+        checksum/configmap: b50a21254bbe41ae3c07e43431ade60fc84db73cef1f95847ca299b1bbba9e53
       labels:
         app: harbor
         app.kubernetes.io/component: portal
