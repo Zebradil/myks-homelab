@@ -18,7 +18,8 @@ jobs:
   auto-approve:
     runs-on: ubuntu-latest
     concurrency:
-      group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}'
+      # Fixed name: github.workflow differs between a direct run and the call from render-myks.yaml.
+      group: auto-approve-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     permissions:
       contents: read
@@ -43,10 +44,5 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.sts.outputs.token }}
           APPROVER_LOGIN: zebradil[bot]
-        run: |
-          export PR_NUMBER=${{ github.event.pull_request.number }}
-          export PR_STATE=${{ github.event.pull_request.state }}
-          export PR_DRAFT=${{ github.event.pull_request.draft }}
-          export PR_MERGEABLE=${{ github.event.pull_request.mergeable }}
-
-          ./.github/scripts/auto-approve.sh
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: ./.github/scripts/auto-approve.sh
