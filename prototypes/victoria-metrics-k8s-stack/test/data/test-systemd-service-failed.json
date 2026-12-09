@@ -1,0 +1,62 @@
+{
+  "status": "firing",
+  "receiver": "vmks-vmks-tg-common",
+  "externalURL": "https://alertmanager.example.com",
+  "groupLabels": {
+    "alertname": "NodeSystemdServiceFailed"
+  },
+  "commonLabels": {
+    "alertgroup": "node-exporter",
+    "alertname": "NodeSystemdServiceFailed",
+    "instance": "192.168.0.101:9100",
+    "job": "node-exporter",
+    "severity": "warning",
+    "state": "failed"
+  },
+  "commonAnnotations": {
+    "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/node/nodesystemdservicefailed",
+    "summary": "Systemd service has entered failed state."
+  },
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertgroup": "node-exporter",
+        "alertname": "NodeSystemdServiceFailed",
+        "instance": "192.168.0.101:9100",
+        "job": "node-exporter",
+        "name": "systemd-networkd-wait-online.service",
+        "severity": "warning",
+        "state": "failed"
+      },
+      "annotations": {
+        "description": "Systemd service systemd-networkd-wait-online.service has entered failed state at 192.168.0.101:9100",
+        "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/node/nodesystemdservicefailed",
+        "summary": "Systemd service has entered failed state."
+      },
+      "startsAt": "2026-12-09T01:01:40.000Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "fingerprint": "1a2b3c4d5e6f7a8b"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertgroup": "node-exporter",
+        "alertname": "NodeSystemdServiceFailed",
+        "instance": "192.168.0.101:9100",
+        "job": "node-exporter",
+        "name": "btrfs-scrub-srv-hdd.service",
+        "severity": "warning",
+        "state": "failed"
+      },
+      "annotations": {
+        "description": "Systemd service btrfs-scrub-srv-hdd.service has entered failed state at 192.168.0.101:9100",
+        "runbook_url": "https://runbooks.prometheus-operator.dev/runbooks/node/nodesystemdservicefailed",
+        "summary": "Systemd service has entered failed state."
+      },
+      "startsAt": "2026-12-09T02:10:00.000Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "fingerprint": "2b3c4d5e6f7a8b9c"
+    }
+  ]
+}

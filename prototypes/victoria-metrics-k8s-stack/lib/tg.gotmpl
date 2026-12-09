@@ -21,6 +21,8 @@
 <b>Node:</b> <i>{{ . }}</i>{{- end }}
 {{- with .container }}
 <b>Container:</b> <i>{{ . }}</i>{{- end }}
+{{- with .name }}
+<b>Name:</b> <i>{{ . }}</i>{{- end }}
 {{- end -}}
 {{- with .CommonAnnotations }}
 {{- with .summary }}
@@ -46,6 +48,8 @@
 <b>Container:</b> <i>{{ . }}</i>{{ end }}
 {{- with $.CommonLabels.node }}{{ else with .Labels.node }}
 <b>Node:</b> <i>{{ . }}</i>{{ end }}
+{{- with $.CommonLabels.name }}{{ else with .Labels.name }}
+<b>Name:</b> <i>{{ . }}</i>{{ end }}
 {{- with .StartsAt }}
 <b>Started at:</b> <i>{{ tz "Europe/Berlin" . }} ({{ . | since | humanizeDuration }})</i>{{ end }}
 {{- end }}
@@ -69,6 +73,8 @@
 <b>Container:</b> <i>{{ . }}</i>{{ end }}
 {{- with $.CommonLabels.node }}{{ else with .Labels.node }}
 <b>Node:</b> <i>{{ . }}</i>{{ end }}
+{{- with $.CommonLabels.name }}{{ else with .Labels.name }}
+<b>Name:</b> <i>{{ . }}</i>{{ end }}
 {{- with .StartsAt }}
 <b>Started at:</b> <i>{{ tz "Europe/Berlin" . }} ({{ . | since | humanizeDuration }})</i>{{ end }}
 {{- end }}
