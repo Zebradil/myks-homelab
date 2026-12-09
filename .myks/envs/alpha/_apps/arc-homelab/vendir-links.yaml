@@ -3,6 +3,7 @@ charts/homelab-docs-kit: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
 charts/homelab-ftms-bridge: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
 charts/homelab-github-actions-playground: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
 charts/homelab-kasha: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
+charts/homelab-pult: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
 charts/homelab-scry: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
 charts/homelab-sito: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
 charts/homelab-sklad: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28

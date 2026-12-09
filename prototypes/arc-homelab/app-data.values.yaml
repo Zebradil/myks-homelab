@@ -6,6 +6,7 @@ application:
     - ftms-bridge
     - github-actions-playground
     - kasha
+    - pult
     - scry
     - sito
     - sklad
