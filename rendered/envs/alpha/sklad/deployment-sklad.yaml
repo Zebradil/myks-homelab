@@ -58,7 +58,7 @@ spec:
               value: /data/know
             - name: SKLAD_AUTH_DB_PATH
               value: /data/state/auth.sqlite
-          image: oci.zebradil.dev/ghcr.io-cache/zebradil/sklad@sha256:46f3fed1df0be4d116948fdf389c2ffdd15942e6baf93f628bc1c6809e5e2a20
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/sklad@sha256:f1c491a5b5f5968c1a77c2e957a96dba728f749fde38edfe4ecd4962aa24a162
           livenessProbe:
             httpGet:
               path: /healthz
@@ -131,7 +131,7 @@ spec:
               value: /data/know
             - name: SKLAD_AUTH_DB_PATH
               value: /data/state/auth.sqlite
-          image: oci.zebradil.dev/ghcr.io-cache/zebradil/sklad@sha256:46f3fed1df0be4d116948fdf389c2ffdd15942e6baf93f628bc1c6809e5e2a20
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/sklad@sha256:f1c491a5b5f5968c1a77c2e957a96dba728f749fde38edfe4ecd4962aa24a162
           name: init
           resources:
             limits:
