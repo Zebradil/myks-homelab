@@ -10,29 +10,32 @@ spec:
       rules:
         - alert: PullUpgradeFailing
           annotations:
-            description: '{{ $labels.host }} has run pull-upgrade without success for {{ $value | humanizeDuration }}. See `journalctl -u pull-upgrade` on the host.'
+            description: '{{ $labels.host }} failed its last {{ $value }} pull-upgrade attempts. See `journalctl -u pull-upgrade` on the host.'
             summary: Pull upgrades keep failing.
           expr: |
-            last_over_time(znix_pull_upgrade_last_run_timestamp_seconds{job="node-exporter"}[1d])
-              - last_over_time(znix_pull_upgrade_last_success_timestamp_seconds{job="node-exporter"}[1d])
-              > 86400
+            last_over_time(znix_pull_upgrade_consecutive_failures{job="node-exporter"}[1d]) >= 12
           labels:
             severity: warning
         - alert: PullUpgradeRebootPending
           annotations:
-            description: '{{ $labels.host }} staged a new system for the next boot and has not rebooted into it since.'
+            description: '{{ $labels.host }} has had a new system staged for the next boot for {{ $value | humanizeDuration }}.'
             summary: A staged system has waited more than 2 days for a reboot.
           expr: |
-            min_over_time(znix_pull_upgrade_pending_boot{job="node-exporter"}[3d]) == 1
-              and count_over_time(znix_pull_upgrade_pending_boot{job="node-exporter"}[1d] offset 2d) > 0
+            time() - (last_over_time(znix_pull_upgrade_pending_boot_since_timestamp_seconds{job="node-exporter"}[1d]) > 0)
+              > 2 * 86400
           labels:
             severity: warning
         - alert: PullUpgradeNotRunning
           annotations:
-            description: '{{ $labels.host }} last updated itself {{ $value | humanizeDuration }} ago.'
-            summary: Pull upgrades have not succeeded for two weeks.
+            description: '{{ $labels.host }} ran pull-upgrade {{ $value }} times this week without a success in the last 14 days.'
+            summary: Pull upgrades have not succeeded for two weeks of use.
           expr: |
-            time() - znix_pull_upgrade_last_success_timestamp_seconds{job="node-exporter"} > 14 * 86400
-          for: 1h
+            changes(znix_pull_upgrade_last_run_timestamp_seconds{job="node-exporter"}[7d]) >= 4
+              and on (host)
+            time() - tfirst_over_time(znix_pull_upgrade_last_run_timestamp_seconds{job="node-exporter"}[30d])
+              > 14 * 86400
+              unless on (host)
+            time() - last_over_time(znix_pull_upgrade_last_success_timestamp_seconds{job="node-exporter"}[7d])
+              < 14 * 86400
           labels:
             severity: warning
