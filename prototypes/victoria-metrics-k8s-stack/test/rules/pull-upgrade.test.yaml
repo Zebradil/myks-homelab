@@ -1,0 +1,138 @@
+# vmalert-tool unit tests for rendered/envs/alpha/vmks/vmrule-vmks-pull-upgrade.yaml; run ../test-rules.sh.
+# The test clock starts at 2000-01-01T00:00:00Z (946684800), so timestamp values are offset by it.
+rule_files:
+  - rules.yaml
+evaluation_interval: 1m
+
+tests:
+  # Failing: the first failure is not an alert; 12 in a row are; a success resolves it.
+  - interval: 1h
+    input_series:
+      - series: 'znix_pull_upgrade_consecutive_failures{job="node-exporter",host="lenovo",instance="lenovo"}'
+        values: '0+1x12 12 12 0'
+    alert_rule_test:
+      - eval_time: 1h
+        groupname: pull-upgrade
+        alertname: PullUpgradeFailing
+        exp_alerts: []
+      - eval_time: 11h
+        groupname: pull-upgrade
+        alertname: PullUpgradeFailing
+        exp_alerts: []
+      - eval_time: 14h
+        groupname: pull-upgrade
+        alertname: PullUpgradeFailing
+        exp_alerts:
+          - exp_labels: {job: node-exporter, host: lenovo, instance: lenovo, severity: warning}
+            exp_annotations:
+              description: "lenovo failed its last 12 pull-upgrade attempts. See `journalctl -u pull-upgrade` on the host."
+              summary: "Pull upgrades keep failing."
+      - eval_time: 15h
+        groupname: pull-upgrade
+        alertname: PullUpgradeFailing
+        exp_alerts: []
+
+  # RebootPending: staged at 1h; alerts after 2 days; a boot (0) resolves it.
+  - interval: 1h
+    input_series:
+      - series: 'znix_pull_upgrade_pending_boot_since_timestamp_seconds{job="node-exporter",host="lenovo",instance="lenovo"}'
+        values: '0 946688400x60 0'
+    alert_rule_test:
+      - eval_time: 40h
+        groupname: pull-upgrade
+        alertname: PullUpgradeRebootPending
+        exp_alerts: []
+      - eval_time: 55h
+        groupname: pull-upgrade
+        alertname: PullUpgradeRebootPending
+        exp_alerts:
+          - exp_labels: {job: node-exporter, host: lenovo, instance: lenovo, severity: warning}
+            exp_annotations:
+              description: "lenovo has had a new system staged for the next boot for 2d 6h 0m 0s."
+              summary: "A staged system has waited more than 2 days for a reboot."
+      - eval_time: 63h
+        groupname: pull-upgrade
+        alertname: PullUpgradeRebootPending
+        exp_alerts: []
+
+  # RebootPending: the review's case, one old pending sample and silence since (booted on battery
+  # before this version, or asleep): no alert.
+  - interval: 1h
+    input_series:
+      - series: 'znix_pull_upgrade_pending_boot_since_timestamp_seconds{job="node-exporter",host="lenovo",instance="lenovo"}'
+        values: '0 946688400 _x60'
+    alert_rule_test:
+      - eval_time: 61h
+        groupname: pull-upgrade
+        alertname: PullUpgradeRebootPending
+        exp_alerts: []
+
+  # NotRunning: hourly runs, last success at 1d; fires once that is 14 days old.
+  - interval: 1h
+    input_series:
+      - series: 'znix_pull_upgrade_last_run_timestamp_seconds{job="node-exporter",host="lenovo",instance="lenovo"}'
+        values: '946684800+3600x400'
+      - series: 'znix_pull_upgrade_last_success_timestamp_seconds{job="node-exporter",host="lenovo",instance="lenovo"}'
+        values: '946771200x400'
+    alert_rule_test:
+      - eval_time: 14d
+        groupname: pull-upgrade
+        alertname: PullUpgradeNotRunning
+        exp_alerts: []
+      - eval_time: 16d
+        groupname: pull-upgrade
+        alertname: PullUpgradeNotRunning
+        exp_alerts:
+          - exp_labels: {job: node-exporter, host: lenovo, instance: lenovo, severity: warning}
+            exp_annotations:
+              description: "lenovo ran pull-upgrade 168 times this week without a success in the last 14 days."
+              summary: "Pull upgrades have not succeeded for two weeks of use."
+
+  # NotRunning: never succeeded. Quiet during the first 14 days, then fires.
+  - interval: 1h
+    input_series:
+      - series: 'znix_pull_upgrade_last_run_timestamp_seconds{job="node-exporter",host="lenovo",instance="lenovo"}'
+        values: '946684800+3600x400'
+    alert_rule_test:
+      - eval_time: 5h
+        groupname: pull-upgrade
+        alertname: PullUpgradeNotRunning
+        exp_alerts: []
+      - eval_time: 10d
+        groupname: pull-upgrade
+        alertname: PullUpgradeNotRunning
+        exp_alerts: []
+      - eval_time: 15d
+        groupname: pull-upgrade
+        alertname: PullUpgradeNotRunning
+        exp_alerts:
+          - exp_labels: {job: node-exporter, host: lenovo, instance: lenovo, severity: warning}
+            exp_annotations:
+              description: "lenovo ran pull-upgrade 168 times this week without a success in the last 14 days."
+              summary: "Pull upgrades have not succeeded for two weeks of use."
+
+  # NotRunning: the review's case, short daily wakes (one run a day), never a success: fires.
+  - interval: 1d
+    input_series:
+      - series: 'znix_pull_upgrade_last_run_timestamp_seconds{job="node-exporter",host="lenovo",instance="lenovo"}'
+        values: '946684800+86400x20'
+    alert_rule_test:
+      - eval_time: 20d
+        groupname: pull-upgrade
+        alertname: PullUpgradeNotRunning
+        exp_alerts:
+          - exp_labels: {job: node-exporter, host: lenovo, instance: lenovo, severity: warning}
+            exp_annotations:
+              description: "lenovo ran pull-upgrade 7 times this week without a success in the last 14 days."
+              summary: "Pull upgrades have not succeeded for two weeks of use."
+
+  # NotRunning: a laptop left in a drawer, woken twice in the last week: no alert.
+  - interval: 1d
+    input_series:
+      - series: 'znix_pull_upgrade_last_run_timestamp_seconds{job="node-exporter",host="lenovo",instance="lenovo"}'
+        values: '946684800+86400x5 _x12 948326400 948412800'
+    alert_rule_test:
+      - eval_time: 20d
+        groupname: pull-upgrade
+        alertname: PullUpgradeNotRunning
+        exp_alerts: []
