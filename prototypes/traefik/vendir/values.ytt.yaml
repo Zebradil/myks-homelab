@@ -8,7 +8,7 @@ prototype:
         version: 43.0.0
     dashboard:
       git:
-        ref: v3.7.16
+        ref: v3.8.0
         url: https://github.com/traefik/traefik
       includePaths:
         - contrib/grafana/traefik-kubernetes.json

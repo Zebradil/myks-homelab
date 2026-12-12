@@ -1,0 +1,12 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: 35e173b407a15ba3461a3ac9736b162f5482f732a58cad379354755e719ceb12
+    git:
+      commitTitle: Prepare release v3.8.0
+      sha: 644b1f19cf031ec079cca10fad0c86e5ab7181b7
+      tags:
+      - v3.8.0
+    path: .
+  path: .myks/vendir-cache/git-traefik-v3.8.0-a9680051634030c2/data
+kind: LockConfig
