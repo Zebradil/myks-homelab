@@ -340,7 +340,7 @@ spec:
               value: /helm-working-dir
             - name: HELM_DATA_HOME
               value: /helm-working-dir
-          image: oci.zebradil.dev/quay.io-cache/argoproj/argocd@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d
+          image: oci.zebradil.dev/quay.io-cache/argoproj/argocd@sha256:49f36ec5292e8009ef43e6404bdc123d59c0d52f992f9a6c9ec85e011a735121
           livenessProbe:
             failureThreshold: 3
             httpGet:
@@ -407,7 +407,7 @@ spec:
                 secretKeyRef:
                   key: key
                   name: sops-age-key
-          image: oci.zebradil.dev/registry.access.redhat.com-cache/ubi8@sha256:27bbeae0316ffa318f3ec15ce24a199127d8d02bb208bb09f15f3fbba9bd6ed2
+          image: oci.zebradil.dev/registry.access.redhat.com-cache/ubi8@sha256:97884199d05727fd9d36ce51885a80a2f96a4184b45045be9f44d244b90af1d9
           name: vals
           resources:
             limits:
@@ -440,7 +440,7 @@ spec:
           command:
             - sh
             - -c
-          image: oci.zebradil.dev/quay.io-cache/argoproj/argocd@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d
+          image: oci.zebradil.dev/quay.io-cache/argoproj/argocd@sha256:49f36ec5292e8009ef43e6404bdc123d59c0d52f992f9a6c9ec85e011a735121
           name: copyutil
           resources:
             limits:
@@ -472,7 +472,7 @@ spec:
           env:
             - name: VALS_VERSION
               value: v0.43.1
-          image: oci.zebradil.dev/registry.access.redhat.com-cache/ubi8@sha256:27bbeae0316ffa318f3ec15ce24a199127d8d02bb208bb09f15f3fbba9bd6ed2
+          image: oci.zebradil.dev/registry.access.redhat.com-cache/ubi8@sha256:97884199d05727fd9d36ce51885a80a2f96a4184b45045be9f44d244b90af1d9
           name: download-tools
           resources:
             limits:
