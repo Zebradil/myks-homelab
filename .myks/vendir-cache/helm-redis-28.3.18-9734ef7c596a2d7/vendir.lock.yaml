@@ -1,0 +1,10 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: a288416b5bc685a3f2d244abb7e3e1aec0b5f6ea7209fe8ed32d6860ce03cbff
+    helmChart:
+      appVersion: 8.10.4
+      version: 28.3.18
+    path: .
+  path: .myks/vendir-cache/helm-redis-28.3.18-9734ef7c596a2d7/data
+kind: LockConfig
