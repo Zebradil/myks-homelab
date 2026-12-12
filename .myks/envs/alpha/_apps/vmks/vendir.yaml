@@ -40,7 +40,7 @@ directories:
     lazy: true
     git:
       url: https://github.com/VictoriaMetrics/VictoriaMetrics
-      ref: v1.154.1
+      ref: v1.157.0
     includePaths:
     - dashboards/operator.json
     - dashboards/victoriametrics-cluster.json
