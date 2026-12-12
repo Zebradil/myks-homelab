@@ -203,7 +203,7 @@ data:
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\"} and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1)) / sum(machine_cpu_cores{cluster=~\"$cluster\"})",
+              "expr": "sum((max by (namespace, pod) (kube_pod_resource_request{resource=\"cpu\", cluster=~\"$cluster\", exported_namespace=\"\", exported_pod=\"\"}) or sum by (namespace, pod) (kube_pod_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\"})) and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1)) / sum(machine_cpu_cores{cluster=~\"$cluster\"})",
               "hide": false,
               "legendFormat": "Requests",
               "range": true,
@@ -215,7 +215,7 @@ data:
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum(kube_pod_container_resource_limits{resource=\"cpu\", cluster=~\"$cluster\"} and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1)) / sum(machine_cpu_cores{cluster=~\"$cluster\"})",
+              "expr": "sum((max by (namespace, pod) (kube_pod_resource_limit{resource=\"cpu\", cluster=~\"$cluster\", exported_namespace=\"\", exported_pod=\"\"}) or sum by (namespace, pod) (kube_pod_container_resource_limits{resource=\"cpu\", cluster=~\"$cluster\"})) and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1)) / sum(machine_cpu_cores{cluster=~\"$cluster\"})",
               "hide": false,
               "legendFormat": "Limits",
               "range": true,
@@ -304,7 +304,7 @@ data:
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum(kube_pod_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\"} and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1)) / sum(machine_memory_bytes{cluster=~\"$cluster\"})",
+              "expr": "sum((max by (namespace, pod) (kube_pod_resource_request{resource=\"memory\", cluster=~\"$cluster\", exported_namespace=\"\", exported_pod=\"\"}) or sum by (namespace, pod) (kube_pod_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\"})) and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1)) / sum(machine_memory_bytes{cluster=~\"$cluster\"})",
               "hide": false,
               "legendFormat": "Requests",
               "range": true,
@@ -316,7 +316,7 @@ data:
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum(kube_pod_container_resource_limits{resource=\"memory\", cluster=~\"$cluster\"} and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1)) / sum(machine_memory_bytes{cluster=~\"$cluster\"})",
+              "expr": "sum((max by (namespace, pod) (kube_pod_resource_limit{resource=\"memory\", cluster=~\"$cluster\", exported_namespace=\"\", exported_pod=\"\"}) or sum by (namespace, pod) (kube_pod_container_resource_limits{resource=\"memory\", cluster=~\"$cluster\"})) and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1)) / sum(machine_memory_bytes{cluster=~\"$cluster\"})",
               "hide": false,
               "legendFormat": "Limits",
               "range": true,
@@ -766,7 +766,7 @@ data:
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\"} and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1))",
+              "expr": "sum((max by (namespace, pod) (kube_pod_resource_request{resource=\"cpu\", cluster=~\"$cluster\", exported_namespace=\"\", exported_pod=\"\"}) or sum by (namespace, pod) (kube_pod_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\"})) and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1))",
               "hide": false,
               "legendFormat": "Requests",
               "range": true,
@@ -778,7 +778,7 @@ data:
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum(kube_pod_container_resource_limits{resource=\"cpu\", cluster=~\"$cluster\"} and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1))",
+              "expr": "sum((max by (namespace, pod) (kube_pod_resource_limit{resource=\"cpu\", cluster=~\"$cluster\", exported_namespace=\"\", exported_pod=\"\"}) or sum by (namespace, pod) (kube_pod_container_resource_limits{resource=\"cpu\", cluster=~\"$cluster\"})) and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1))",
               "hide": false,
               "legendFormat": "Limits",
               "range": true,
@@ -868,7 +868,7 @@ data:
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum(kube_pod_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\"} and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1))",
+              "expr": "sum((max by (namespace, pod) (kube_pod_resource_request{resource=\"memory\", cluster=~\"$cluster\", exported_namespace=\"\", exported_pod=\"\"}) or sum by (namespace, pod) (kube_pod_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\"})) and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1))",
               "hide": false,
               "legendFormat": "Requests",
               "range": true,
@@ -880,7 +880,7 @@ data:
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum(kube_pod_container_resource_limits{resource=\"memory\", cluster=~\"$cluster\"} and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1))",
+              "expr": "sum((max by (namespace, pod) (kube_pod_resource_limit{resource=\"memory\", cluster=~\"$cluster\", exported_namespace=\"\", exported_pod=\"\"}) or sum by (namespace, pod) (kube_pod_container_resource_limits{resource=\"memory\", cluster=~\"$cluster\"})) and on(namespace, pod) max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\", cluster=~\"$cluster\"} == 1))",
               "hide": false,
               "legendFormat": "Limits",
               "range": true,
@@ -3132,7 +3132,7 @@ data:
       "timezone": "",
       "title": "Kubernetes / Views / Global",
       "uid": "k8s_views_global",
-      "version": 45,
+      "version": 46,
       "weekStart": ""
     }
 kind: ConfigMap
