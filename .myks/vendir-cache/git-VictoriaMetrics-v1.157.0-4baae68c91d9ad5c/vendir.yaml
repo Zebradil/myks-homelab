@@ -2,7 +2,7 @@ apiVersion: vendir.k14s.io/v1alpha1
 directories:
 - contents:
   - git:
-      ref: v1.154.1
+      ref: v1.157.0
       url: https://github.com/VictoriaMetrics/VictoriaMetrics
     includePaths:
     - dashboards/operator.json
@@ -15,6 +15,6 @@ directories:
     - deployment/docker/rules/alerts-vmalert.yml
     lazy: true
     path: .
-  path: .myks/vendir-cache/git-VictoriaMetrics-v1.154.1-49f58ffab69c4496/data
+  path: .myks/vendir-cache/git-VictoriaMetrics-v1.157.0-4baae68c91d9ad5c/data
 kind: Config
 minimumRequiredVersion: ""
