@@ -6094,6 +6094,82 @@ data:
               }
             }
           },
+          "panel-62": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (instance) (kasha_pull_through_sources_down{job=\"$job\", instance=~\"$instance\"})",
+                            "legendFormat": "{{instance}}"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Pull-through sources whose last narinfo request failed (no answer, timeout or an error status other than 404). Lookups skip them and try one again every 30 s; each skip counts as a failed lookup. The logs name the source (source marked down, source answers again). ADR-0016.",
+              "id": 62,
+              "links": [],
+              "title": "Sources marked down",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "fixedColor": "red",
+                        "mode": "fixed"
+                      },
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "fillOpacity": 0,
+                        "lineInterpolation": "stepAfter",
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false
+                      },
+                      "decimals": 0,
+                      "min": 0,
+                      "unit": "short"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": ""
+              }
+            }
+          },
           "panel-7": {
             "kind": "Panel",
             "spec": {
@@ -6863,6 +6939,19 @@ data:
                                       "height": 8,
                                       "width": 12,
                                       "x": 0,
+                                      "y": 24
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "panel-62"
+                                      },
+                                      "height": 8,
+                                      "width": 12,
+                                      "x": 12,
                                       "y": 24
                                     }
                                   }

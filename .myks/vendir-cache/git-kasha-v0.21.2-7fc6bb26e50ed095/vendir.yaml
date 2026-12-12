@@ -2,13 +2,13 @@ apiVersion: vendir.k14s.io/v1alpha1
 directories:
 - contents:
   - git:
-      ref: v0.16.0
+      ref: v0.21.2
       url: https://github.com/zebradil/kasha
     includePaths:
     - deploy/grafana/kasha.json
     lazy: true
     newRootPath: deploy/grafana
     path: .
-  path: .myks/vendir-cache/git-kasha-v0.16.0-628a817d13c1cfb1/data
+  path: .myks/vendir-cache/git-kasha-v0.21.2-7fc6bb26e50ed095/data
 kind: Config
 minimumRequiredVersion: ""
