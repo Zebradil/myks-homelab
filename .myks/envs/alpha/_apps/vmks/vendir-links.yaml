@@ -1,6 +1,6 @@
 charts/prom-crds: helm-prometheus-operator-crds-33.0.2-5daac400d7cc4213
 charts/vmks: helm-victoria-metrics-k8s-stack-0.96.0-67c2f3b17763652b
-ytt/dotdc-dashboards: git-grafana-dashboards-kubernetes-v3.0.8-5e28e931596f2ce4
+ytt/dotdc-dashboards: git-grafana-dashboards-kubernetes-v3.2.0-31ba69976f9e4d8a
 ytt/kube-prometheus: git-kube-prometheus-v0.19.0-8876f681abf7e2bf
 ytt/node-exporter-dashboard: git-grafana-dashboards-27aaf9d90dd0080c784e6d25eec25cd58d6e1d7d-89c3a59a9bfef13b
 ytt/victoria-metrics: git-VictoriaMetrics-v1.154.1-49f58ffab69c4496

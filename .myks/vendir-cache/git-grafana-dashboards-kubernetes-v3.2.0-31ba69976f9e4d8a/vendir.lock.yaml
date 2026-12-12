@@ -1,0 +1,13 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: b48e4b31489e160f469ee6bc57755b86630281e605a777d8b80a742b703d72cb
+    git:
+      commitTitle: 'feat(k8s-system-coredns): add cache hit rate and forward request
+        latency panels (#180)...'
+      sha: c2200acdf72dc3622fa45747147f51b01bbe3918
+      tags:
+      - v3.2.0
+    path: .
+  path: .myks/vendir-cache/git-grafana-dashboards-kubernetes-v3.2.0-31ba69976f9e4d8a/data
+kind: LockConfig
