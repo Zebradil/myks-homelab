@@ -1,0 +1,9 @@
+apiVersion: piraeus.io/v1
+kind: LinstorCluster
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: linstorcluster
+spec:
+  nfsServer:
+    enabled: false

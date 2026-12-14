@@ -1,0 +1,17 @@
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: host-drbd-module
+spec:
+  podTemplate:
+    spec:
+      initContainers:
+        - $patch: delete
+          name: drbd-module-loader
+      volumes:
+        - $patch: delete
+          name: lib-modules
+        - $patch: delete
+          name: usr-src

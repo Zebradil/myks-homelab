@@ -1,0 +1,2 @@
+charts/piraeus: helm-piraeus-2.12.1-446b434f0bbcb4b8
+ytt/monitoring: git-piraeus-operator-v2.12.1-b3ff320cfc710df6

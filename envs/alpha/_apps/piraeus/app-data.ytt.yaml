@@ -1,0 +1,6 @@
+#@data/values
+---
+application:
+  #! Talks to the Kubernetes API and to the satellites on the host network, both outside the pod network.
+  restrictEgress: false
+  storageNodes: [d1, d2, d3]

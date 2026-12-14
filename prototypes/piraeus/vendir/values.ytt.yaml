@@ -1,0 +1,18 @@
+#@data/values
+---
+prototype:
+  sources:
+    piraeus:
+      helmChart:
+        url: oci://ghcr.io/piraeusdatastore/piraeus-operator
+        version: 2.12.1
+    #! Upstream scrape objects and alert rules; the VictoriaMetrics operator converts them.
+    monitoring:
+      git:
+        ref: v2.12.1
+        url: https://github.com/piraeusdatastore/piraeus-operator
+      includePaths:
+        - config/extras/monitoring/alerts.yaml
+        - config/extras/monitoring/*-monitor.yaml
+      newRootPath: config/extras/monitoring
+      plugin: ytt

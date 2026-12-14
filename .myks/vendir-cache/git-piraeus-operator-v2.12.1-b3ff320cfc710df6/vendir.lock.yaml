@@ -1,0 +1,12 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: 7499dfdca546f789a8b9af8ed273028b9e7d82e6480054849381c836732d1674
+    git:
+      commitTitle: Release v2.12.1...
+      sha: 70cfad6071196cf403a89dc86c19850eaf870187
+      tags:
+      - v2.12.1
+    path: .
+  path: .myks/vendir-cache/git-piraeus-operator-v2.12.1-b3ff320cfc710df6/data
+kind: LockConfig

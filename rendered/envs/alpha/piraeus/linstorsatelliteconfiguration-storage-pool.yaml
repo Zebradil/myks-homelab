@@ -1,0 +1,20 @@
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: storage-pool
+spec:
+  nodeAffinity:
+    nodeSelectorTerms:
+      - matchExpressions:
+          - key: kubernetes.io/hostname
+            operator: In
+            values:
+              - d1
+              - d2
+              - d3
+  storagePools:
+    - fileThinPool:
+        directory: /var/lib/linstor-pools/local
+      name: local

@@ -1,0 +1,15 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - git:
+      ref: v2.12.1
+      url: https://github.com/piraeusdatastore/piraeus-operator
+    includePaths:
+    - config/extras/monitoring/alerts.yaml
+    - config/extras/monitoring/*-monitor.yaml
+    lazy: true
+    newRootPath: config/extras/monitoring
+    path: .
+  path: .myks/vendir-cache/git-piraeus-operator-v2.12.1-b3ff320cfc710df6/data
+kind: Config
+minimumRequiredVersion: ""
