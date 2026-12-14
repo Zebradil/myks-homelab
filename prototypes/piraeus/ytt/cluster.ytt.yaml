@@ -32,6 +32,19 @@ spec:
           $patch: delete
 
 ---
+#! DRBD replicates over the host network, so a satellite pod restart (operator upgrade, config change) does not cut
+#! replication; with the default pod network the DRBD connections share the pod's lifetime. The nodes' firewall opens
+#! the satellite (3366), drbd-reactor (9942) and DRBD (7000-7999) ports (znix: modules/nixos/k3s-node.nix).
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  name: host-network
+spec:
+  podTemplate:
+    spec:
+      hostNetwork: true
+
+---
 #! Sparse files on the nodes' existing root filesystem: no dedicated partition, and snapshots still work.
 apiVersion: piraeus.io/v1
 kind: LinstorSatelliteConfiguration

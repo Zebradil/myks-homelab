@@ -102,6 +102,9 @@ webhooks:
         namespace: piraeus
         path: /validate-storage-k8s-io-v1-storageclass
     failurePolicy: Fail
+    matchConditions:
+      - expression: object.provisioner == "linstor.csi.linbit.com"
+        name: linstor-provisioner
     name: vstorageclass.kb.io
     rules:
       - apiGroups:

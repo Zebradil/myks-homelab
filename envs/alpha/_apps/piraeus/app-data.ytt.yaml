@@ -4,3 +4,8 @@ application:
   #! Talks to the Kubernetes API and to the satellites on the host network, both outside the pod network.
   restrictEgress: false
   storageNodes: [d1, d2, d3]
+#! No pull-through Harbor cache: Harbor keeps its data on the NAS, and the storage that has to work during a NAS outage
+#! cannot need it to start. kbld still pins the operator image to its quay.io digest.
+kbld:
+  #@overlay/replace
+  overrides: []

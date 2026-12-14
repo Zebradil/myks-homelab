@@ -1,0 +1,13 @@
+#@ load("@ytt:overlay", "overlay")
+
+#! The operator validates every StorageClass and fails closed, so while it is down no StorageClass could be created or
+#! changed, Synology and local-path included. Only send it the ones it provisions.
+#@overlay/match by=overlay.subset({"kind": "ValidatingWebhookConfiguration"})
+---
+webhooks:
+  #@overlay/match by="name"
+  - name: vstorageclass.kb.io
+    #@overlay/match missing_ok=True
+    matchConditions:
+      - name: linstor-provisioner
+        expression: object.provisioner == "linstor.csi.linbit.com"

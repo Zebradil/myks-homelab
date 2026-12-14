@@ -6,16 +6,22 @@ stays on the NAS (`synology-iscsi-btrfs-retain-v1`).
 
 ## Layout
 
-- **Storage class `piraeus-r2-v1`:** two replicas, `Retain`, `WaitForFirstConsumer`, so one replica lands on the pod's
-  node and reads stay local.
+- **Storage class `piraeus-r2-v1`:** two replicas, `Retain`, `WaitForFirstConsumer`. Placement prefers the node of the
+  pod that first uses the volume, so its reads are usually local. Locality is best effort: a pod on junior (no storage
+  pool), or one rescheduled to the third node, reads over the network.
 - **Storage nodes:** d1, d2 and d3 (`application.storageNodes`). Each one keeps the volumes as sparse files in a
   FILE_THIN pool at `/var/lib/linstor-pools/local` on its root filesystem. A satellite runs on every node. LINSTOR puts a
   diskless tiebreaker on a third node, so a 2-replica volume keeps quorum while one node is down.
 - **DRBD kernel module:** the nodes load it themselves (znix `modules/nixos/k3s-node.nix`), so the satellite's
   module-loader init container is removed. The znix rollout group waits for every DRBD resource to be UpToDate before it
   drains a node for a reboot (`drbd-synced` in `modules/flake/scry-rollout.nix`).
-- **Webhook certificate:** cert-manager issues the operator's webhook certificate. The chart's own certificate comes from
-  Helm `lookup`, which a static render cannot do.
+- **Host network:** satellites, and so DRBD replication, use the host network. A satellite pod restart then does not
+  cut replication. The znix firewall opens 3366, 9942 and 7000-7999.
+- **No Harbor dependency:** the operator image is pinned to its quay.io digest instead of going through the NAS-backed
+  Harbor cache. The operator pulls the other components from quay.io and registry.k8s.io directly.
+- **Webhook:** cert-manager issues the operator's webhook certificate, because the chart's own certificate comes from
+  Helm `lookup`, which a static render cannot do. The webhook fails closed, so it only receives StorageClasses with the
+  `linstor.csi.linbit.com` provisioner. Synology and local-path classes stay editable while the operator is down.
 - **HA controller:** on (the default). It evicts pods from a node whose DRBD volume lost access, so they restart on a
   node that has it. That is much faster than the usual iSCSI `Multi-Attach` wait.
 - **NFS server for ReadWriteMany:** off.
@@ -43,16 +49,31 @@ moving it:
 - Is the app a single replica? Retain or Delete?
 - Does the app need a backup once it leaves the NAS?
 
-1. Scale the app to 0 (for a StatefulSet, also note its `volumeClaimTemplates`).
-2. Create the new PVC on `piraeus-r2-v1` and copy the data, for example with
-   [pv-migrate](https://github.com/utkuozdemir/pv-migrate) (`pv-migrate --source <old> --dest <new> -n <ns>`).
-3. Point the app at the new claim:
-   - **Plain claim:** change `claimName` and the PVC's `storageClassName`.
-   - **StatefulSet:** `volumeClaimTemplates` are immutable. Delete the StatefulSet with `--cascade=orphan`, recreate the
-     PVC under its original name on the new class, then let ArgoCD recreate the StatefulSet.
-4. Start the app and check its data.
-5. Free the old LUN: `kubectl patch pv <old> -p '{"spec":{"persistentVolumeReclaimPolicy":"Delete"}}'` while the PV still
-   exists. Synology `Retain` PVs otherwise stay on the NAS forever.
+The steps keep the claim's original name, so the app's manifests change only in `storageClassName`. This works the same
+for a plain claim and for a StatefulSet's `volumeClaimTemplates`. Do the cutover in the cluster first, with the app's git
+manifests unchanged. ArgoCD runs with `selfHeal: false`, so it does not recreate the deleted claim in the meantime. Do
+not sync the app by hand during the cutover.
+
+1. Scale the app to 0.
+2. Create a staging claim (`<claim>-piraeus`) on `piraeus-r2-v1` with the same size and access mode. Copy the data into
+   it, for example with [pv-migrate](https://github.com/utkuozdemir/pv-migrate):
+   `pv-migrate --source <claim> --dest <claim>-piraeus -n <ns>`. Its job pod is the first consumer, so the staging claim
+   binds then.
+3. Note the populated volume: `pv=$(kubectl -n <ns> get pvc <claim>-piraeus -o jsonpath='{.spec.volumeName}')`.
+4. Delete the original claim and the staging claim. Both classes are `Retain`, so both PVs stay, with their data, as
+   `Released`.
+5. Release the populated PV for rebinding:
+   `kubectl patch pv "$pv" --type json -p '[{"op":"remove","path":"/spec/claimRef"}]'`. It turns `Available`.
+6. Recreate the claim under its original name, with `storageClassName: piraeus-r2-v1`, `volumeName: <pv>`, and the same
+   size and access mode. Check that `kubectl -n <ns> get pvc <claim>` shows `Bound` to that PV before anything starts.
+   A claim without `volumeName` would bind a fresh, empty volume.
+7. Change `storageClassName` in git. For a StatefulSet, first run `kubectl delete sts <name> --cascade=orphan`, because
+   `volumeClaimTemplates` are immutable and ArgoCD has to recreate the StatefulSet. Merge, and let ArgoCD sync. It finds
+   the claim already there and matching.
+8. Start the app (if the sync did not) and check its data.
+9. Free the old LUN while its PV still exists:
+   `kubectl patch pv <old> -p '{"spec":{"persistentVolumeReclaimPolicy":"Delete"}}'`. Synology `Retain` PVs otherwise
+   stay on the NAS forever.
 
 | Wave | Volumes | Notes |
 | --- | --- | --- |

@@ -41,7 +41,7 @@ spec:
                   fieldPath: metadata.namespace
             - name: IMAGE_CONFIG_MAP_NAME
               value: piraeus-image-config
-          image: oci.zebradil.dev/quay.io-cache/piraeusdatastore/piraeus-operator@sha256:1ee785f74e247928f36899e8e41b1af552a0ea3b2df5ec5d2adfa3941247535c
+          image: quay.io/piraeusdatastore/piraeus-operator@sha256:1ee785f74e247928f36899e8e41b1af552a0ea3b2df5ec5d2adfa3941247535c
           livenessProbe:
             httpGet:
               path: /healthz
