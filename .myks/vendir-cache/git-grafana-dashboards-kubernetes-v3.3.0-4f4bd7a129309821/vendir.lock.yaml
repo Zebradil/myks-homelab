@@ -1,0 +1,13 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: c1ff6d51bcdfa54bca18a6416d1234ac715a67fb3d05e1c737f9b1c00de317ee
+    git:
+      commitTitle: 'feat(k8s-system-api-server): add p99 request latency percentile
+        panels (#179)...'
+      sha: 2437f16eeef78e1cdd6599c751c4fc2364931239
+      tags:
+      - v3.3.0
+    path: .
+  path: .myks/vendir-cache/git-grafana-dashboards-kubernetes-v3.3.0-4f4bd7a129309821/data
+kind: LockConfig
