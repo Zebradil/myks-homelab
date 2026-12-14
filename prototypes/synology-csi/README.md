@@ -116,6 +116,65 @@ Delete any `Released` PVs you mean to drop first, since they still count as refe
 
 5. Repeat steps 2 and 3: both lists should come back empty, with one LUN and one target per PV.
 
+## NAS maintenance
+
+A DSM update reboots the NAS, and every iSCSI session drops while it is down. Pods that keep their volumes mounted
+through that get I/O errors and read-only filesystems, and stay broken until they are deleted. Before a DSM update or a
+reboot, stop every workload that mounts a NAS volume, so that kubelet unmounts the volumes and logs out of their iSCSI
+sessions cleanly. `hack/nas-maintenance.sh` does this and records what it changed, so it can restore it. `plan` and
+`down` use `KUBE_CONTEXT`, or the current kubectl context; use one that reaches the API server over the LAN. `up`
+always uses the context `down` recorded.
+
+1. Download the DSM update in DSM, but do not install it yet. The downloads go faster while Harbor and the other apps
+   are still up.
+
+2. Check what will be stopped:
+
+   ```bash
+   hack/nas-maintenance.sh plan
+   ```
+
+   It lists, in shutdown order, the ArgoCD application controller, the operators in `OPERATORS`, every Deployment and
+   StatefulSet whose pods mount a NAS volume, and the CronJobs whose jobs mount one. It aborts if a running Job or a
+   bare pod mounts a NAS volume, if a workload has no readable replica count, or if one is controlled by a resource
+   whose API group no operator in `OPERATORS` serves. Any failed `kubectl` call aborts it too.
+
+3. Stop them and wait for the volumes to detach:
+
+   ```bash
+   hack/nas-maintenance.sh down
+   ```
+
+   ArgoCD stops first. Even with `selfHeal: false`, an automated sync scaled half the workloads back up within a
+   minute during the 2026-12-14 update. The script records the context, the cluster's `kube-system` namespace UID and
+   the old replica counts in `nas-maintenance.state` under `$XDG_STATE_HOME` (default `~/.local/state`), and refuses to
+   run while that file exists. It exits 0 once no pod that mounts a NAS volume is running or pending (a backup Job may
+   have started just before its CronJob was suspended) and no `csi.san.synology.com` VolumeAttachment is left. After
+   10 minutes it gives up and lists what is left. Then check that `iscsiadm -m session` prints `No active sessions` on
+   every node.
+
+4. Install the DSM update. When DSM is back, check that the LUNs are healthy in SAN Manager and that the NAS answers on
+   ports 3260 (iSCSI) and 5001 (DSM).
+
+5. Restore everything:
+
+   ```bash
+   hack/nas-maintenance.sh up
+   ```
+
+   It refuses to run when the recorded context now points at a cluster with another `kube-system` UID, when
+   `KUBE_CONTEXT` names a different context, or when a recorded replica count is not a number. Operators come back
+   first, then the workloads, whose readiness it waits for. Then the CronJobs are unsuspended and ArgoCD starts last.
+   The state file is deleted at the end, and the script prints how many NAS volumes are attached.
+
+While the NAS workloads are down, Harbor is down too, so new pulls from it fail; images already on a node keep working.
+Authelia is down, so sites behind single sign-on cannot be reached, and vmks, so there are no metrics and no alerts.
+The LAN DNS does not depend on the NAS. Outside the cluster, daddy's `gdrive-nas-sync` and `jellyfin-nas-backup` (04:30)
+use the NAS over SFTP. A run during the window fails, and the next run catches up.
+
+A pod with a read-only filesystem after the update still held its volume when the NAS went away. Delete the pod so that
+kubelet mounts the volume again.
+
 ## Testing the alert with an invalid CA
 
 Do not put an invalid CA into `tlsCACert`: that breaks real CSI logins, which is the outage this alert exists for.
