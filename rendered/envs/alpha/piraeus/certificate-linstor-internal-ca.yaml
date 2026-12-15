@@ -1,0 +1,18 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: linstor-internal-ca
+spec:
+  commonName: linstor-internal-ca
+  duration: 87600h
+  isCA: true
+  issuerRef:
+    kind: Issuer
+    name: piraeus-selfsigned
+  secretName: linstor-internal-ca
+  usages:
+    - signing
+    - key encipherment
+    - cert sign

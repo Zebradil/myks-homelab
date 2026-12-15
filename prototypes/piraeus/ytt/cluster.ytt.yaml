@@ -11,6 +11,12 @@ spec:
   #! Serves ReadWriteMany volumes over NFS; nothing here needs them.
   nfsServer:
     enabled: false
+  #! The satellites listen on the host network, so controller traffic uses TLS (port 3367) with a CA of its own
+  #! (ytt/certificates.ytt.yaml). The znix firewall admits it only from cluster nodes.
+  internalTLS:
+    certManager:
+      name: linstor-internal-ca
+      kind: Issuer
 
 ---
 #! The nodes run NixOS, which loads DRBD itself (znix: modules/nixos/k3s-node.nix). The module loader compiles DRBD
@@ -33,8 +39,9 @@ spec:
 
 ---
 #! DRBD replicates over the host network, so a satellite pod restart (operator upgrade, config change) does not cut
-#! replication; with the default pod network the DRBD connections share the pod's lifetime. The nodes' firewall opens
-#! the satellite (3366), drbd-reactor (9942) and DRBD (7000-7999) ports (znix: modules/nixos/k3s-node.nix).
+#! replication; with the default pod network the DRBD connections share the pod's lifetime. The nodes' firewall admits
+#! the satellite (3367, TLS), drbd-reactor (9942) and DRBD (7000-7999) ports only from cluster nodes (znix:
+#! modules/nixos/k3s-node.nix).
 apiVersion: piraeus.io/v1
 kind: LinstorSatelliteConfiguration
 metadata:
@@ -45,7 +52,19 @@ spec:
       hostNetwork: true
 
 ---
-#! Sparse files on the nodes' existing root filesystem: no dedicated partition, and snapshots still work.
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  name: internal-tls
+spec:
+  internalTLS:
+    certManager:
+      name: linstor-internal-ca
+      kind: Issuer
+
+---
+#! Sparse files on the nodes' existing root filesystem, no dedicated partition. On ext4 this pool takes no snapshots:
+#! FILE_THIN snapshots need reflinks.
 apiVersion: piraeus.io/v1
 kind: LinstorSatelliteConfiguration
 metadata:

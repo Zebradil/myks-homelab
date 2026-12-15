@@ -1,0 +1,11 @@
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: internal-tls
+spec:
+  internalTLS:
+    certManager:
+      kind: Issuer
+      name: linstor-internal-ca

@@ -1,5 +1,5 @@
-apiVersion: monitoring.coreos.com/v1
-kind: PodMonitor
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
 metadata:
   annotations:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
@@ -9,7 +9,7 @@ metadata:
 spec:
   podMetricsEndpoints:
     - port: prometheus
-      relabelings:
+      relabelConfigs:
         - action: replace
           sourceLabels:
             - __meta_kubernetes_pod_node_name

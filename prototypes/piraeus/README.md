@@ -11,12 +11,14 @@ stays on the NAS (`synology-iscsi-btrfs-retain-v1`).
   pool), or one rescheduled to the third node, reads over the network.
 - **Storage nodes:** d1, d2 and d3 (`application.storageNodes`). Each one keeps the volumes as sparse files in a
   FILE_THIN pool at `/var/lib/linstor-pools/local` on its root filesystem. A satellite runs on every node. LINSTOR puts a
-  diskless tiebreaker on a third node, so a 2-replica volume keeps quorum while one node is down.
+  diskless tiebreaker on a third node, so a 2-replica volume keeps quorum while one node is down. No snapshots: FILE_THIN
+  snapshots need reflinks, which ext4 lacks.
 - **DRBD kernel module:** the nodes load it themselves (znix `modules/nixos/k3s-node.nix`), so the satellite's
   module-loader init container is removed. The znix rollout group waits for every DRBD resource to be UpToDate before it
   drains a node for a reboot (`drbd-synced` in `modules/flake/scry-rollout.nix`).
 - **Host network:** satellites, and so DRBD replication, use the host network. A satellite pod restart then does not
-  cut replication. The znix firewall opens 3366, 9942 and 7000-7999.
+  cut replication. Controller-to-satellite traffic uses TLS (3367) with a CA of its own. The znix firewall admits 3367,
+  9942 (metrics) and 7000-7999 (DRBD, unencrypted) only from the cluster nodes' addresses.
 - **No Harbor dependency:** the operator image is pinned to its quay.io digest instead of going through the NAS-backed
   Harbor cache. The operator pulls the other components from quay.io and registry.k8s.io directly.
 - **Webhook:** cert-manager issues the operator's webhook certificate, because the chart's own certificate comes from
@@ -26,7 +28,9 @@ stays on the NAS (`synology-iscsi-btrfs-retain-v1`).
   node that has it. That is much faster than the usual iSCSI `Multi-Attach` wait.
 - **NFS server for ReadWriteMany:** off.
 
-Alerts and scrape objects come from upstream (`config/extras/monitoring`). The VictoriaMetrics operator converts them.
+Alerts and scrape objects come from upstream (`config/extras/monitoring`) and are rendered as `VMRule`, `VMPodScrape`
+and `VMServiceScrape` (`ytt/monitoring.ytt.yaml`), so ArgoCD prunes them. The overlay also fixes upstream's
+`drbdResourceResyncWithoutProgress`, whose label matching never fired.
 
 ## Operations
 
@@ -54,10 +58,21 @@ for a plain claim and for a StatefulSet's `volumeClaimTemplates`. Do the cutover
 manifests unchanged. ArgoCD runs with `selfHeal: false`, so it does not recreate the deleted claim in the meantime. Do
 not sync the app by hand during the cutover.
 
+Before step 1, stop everything that could restart a writer or recreate the claim:
+
+- Turn off automated sync for the app: `argocd app set <app> --sync-policy none`, so an unrelated merge cannot sync it
+  mid-cutover. The app-of-apps restores the policy on its next sync.
+- If an operator owns the StatefulSet, pause it, or it scales the StatefulSet back up during the copy. VictoriaMetrics
+  (`vmstorage`, `vmalertmanager`): `kubectl -n vmks patch <vmcluster|vmalertmanager> <name> --type merge -p
+  '{"spec":{"paused":true}}'`. In step 7 the storage class changes in the owning resource instead, and the operator
+  recreates the StatefulSet once unpaused. VictoriaMetrics documents the vmstorage case in its
+  [FAQ](https://docs.victoriametrics.com/operator/faq/#how-to-change-vmstorage-pvc-storage-class); check
+  VMAlertmanager's behaviour before relying on it.
+
 1. Scale the app to 0.
 2. Create a staging claim (`<claim>-piraeus`) on `piraeus-r2-v1` with the same size and access mode. Copy the data into
    it, for example with [pv-migrate](https://github.com/utkuozdemir/pv-migrate):
-   `pv-migrate --source <claim> --dest <claim>-piraeus -n <ns>`. Its job pod is the first consumer, so the staging claim
+   `pv-migrate --source <claim> --dest <claim>-piraeus -n <ns> -N <ns>` (`-n` sets only the source namespace). Its job pod is the first consumer, so the staging claim
    binds then.
 3. Note the populated volume: `pv=$(kubectl -n <ns> get pvc <claim>-piraeus -o jsonpath='{.spec.volumeName}')`.
 4. Delete the original claim and the staging claim. Both classes are `Retain`, so both PVs stay, with their data, as
@@ -70,7 +85,8 @@ not sync the app by hand during the cutover.
 7. Change `storageClassName` in git. For a StatefulSet, first run `kubectl delete sts <name> --cascade=orphan`, because
    `volumeClaimTemplates` are immutable and ArgoCD has to recreate the StatefulSet. Merge, and let ArgoCD sync. It finds
    the claim already there and matching.
-8. Start the app (if the sync did not) and check its data.
+8. Unpause the owning operator, start the app (if the sync did not) and check its data. Turn automated sync back on:
+   sync the app-of-apps, or `argocd app set <app> --sync-policy automated`.
 9. Free the old LUN while its PV still exists:
    `kubectl patch pv <old> -p '{"spec":{"persistentVolumeReclaimPolicy":"Delete"}}'`. Synology `Retain` PVs otherwise
    stay on the NAS forever.
