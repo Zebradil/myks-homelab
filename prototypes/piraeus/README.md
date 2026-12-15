@@ -55,13 +55,25 @@ moving it:
 
 The steps keep the claim's original name, so the app's manifests change only in `storageClassName`. This works the same
 for a plain claim and for a StatefulSet's `volumeClaimTemplates`. Do the cutover in the cluster first, with the app's git
-manifests unchanged. ArgoCD runs with `selfHeal: false`, so it does not recreate the deleted claim in the meantime. Do
-not sync the app by hand during the cutover.
+manifests unchanged.
 
 Before step 1, stop everything that could restart a writer or recreate the claim:
 
-- Turn off automated sync for the app: `argocd app set <app> --sync-policy none`, so an unrelated merge cannot sync it
-  mid-cutover. The app-of-apps restores the policy on its next sync.
+- Turn off automated sync for the app in git. `argocd app set <app> --sync-policy none` does not hold: `apps-alpha` runs
+  with `selfHeal: true` and restores the child's policy. Add `envs/alpha/_apps/<app>/argocd/pause-sync.ytt.yaml`:
+
+  ```yaml
+  #@ load("@ytt:overlay", "overlay")
+
+  #@overlay/match by=overlay.subset({"kind": "Application"})
+  ---
+  spec:
+    syncPolicy:
+      #@overlay/remove
+      automated: {}
+  ```
+
+  Render, merge, and check that `argocd app get <app>` no longer shows an automated sync policy.
 - If an operator owns the StatefulSet, pause it, or it scales the StatefulSet back up during the copy. VictoriaMetrics
   (`vmstorage`, `vmalertmanager`): `kubectl -n vmks patch <vmcluster|vmalertmanager> <name> --type merge -p
   '{"spec":{"paused":true}}'`. In step 7 the storage class changes in the owning resource instead, and the operator
@@ -72,8 +84,8 @@ Before step 1, stop everything that could restart a writer or recreate the claim
 1. Scale the app to 0.
 2. Create a staging claim (`<claim>-piraeus`) on `piraeus-r2-v1` with the same size and access mode. Copy the data into
    it, for example with [pv-migrate](https://github.com/utkuozdemir/pv-migrate):
-   `pv-migrate --source <claim> --dest <claim>-piraeus -n <ns> -N <ns>` (`-n` sets only the source namespace). Its job pod is the first consumer, so the staging claim
-   binds then.
+   `pv-migrate --source <claim> --dest <claim>-piraeus -n <ns> -N <ns>` (`-n` sets only the source namespace). Its job
+   pod is the first consumer, so the staging claim binds then.
 3. Note the populated volume: `pv=$(kubectl -n <ns> get pvc <claim>-piraeus -o jsonpath='{.spec.volumeName}')`.
 4. Delete the original claim and the staging claim. Both classes are `Retain`, so both PVs stay, with their data, as
    `Released`.
@@ -82,14 +94,15 @@ Before step 1, stop everything that could restart a writer or recreate the claim
 6. Recreate the claim under its original name, with `storageClassName: piraeus-r2-v1`, `volumeName: <pv>`, and the same
    size and access mode. Check that `kubectl -n <ns> get pvc <claim>` shows `Bound` to that PV before anything starts.
    A claim without `volumeName` would bind a fresh, empty volume.
-7. Change `storageClassName` in git. For a StatefulSet, first run `kubectl delete sts <name> --cascade=orphan`, because
-   `volumeClaimTemplates` are immutable and ArgoCD has to recreate the StatefulSet. Merge, and let ArgoCD sync. It finds
-   the claim already there and matching.
-8. Unpause the owning operator, start the app (if the sync did not) and check its data. Turn automated sync back on:
-   sync the app-of-apps, or `argocd app set <app> --sync-policy automated`.
-9. Free the old LUN while its PV still exists:
-   `kubectl patch pv <old> -p '{"spec":{"persistentVolumeReclaimPolicy":"Delete"}}'`. Synology `Retain` PVs otherwise
-   stay on the NAS forever.
+7. Change `storageClassName` in git, keeping `pause-sync.ytt.yaml`. For a StatefulSet, first run
+   `kubectl delete sts <name> --cascade=orphan`, because `volumeClaimTemplates` are immutable and ArgoCD has to recreate
+   the StatefulSet. Merge, then sync that revision by hand: `argocd app sync <app>`. It finds the claim already there and
+   matching.
+8. Unpause the owning operator, start the app (if the sync did not) and check its data.
+9. Delete `pause-sync.ytt.yaml`, render and merge, so automated sync is back on.
+10. Free the old LUN while its PV still exists:
+    `kubectl patch pv <old> -p '{"spec":{"persistentVolumeReclaimPolicy":"Delete"}}'`. Synology `Retain` PVs otherwise
+    stay on the NAS forever.
 
 | Wave | Volumes | Notes |
 | --- | --- | --- |

@@ -16,9 +16,11 @@ spec:
         #@overlay/match by=overlay.subset({"alert": "drbdResourceResyncWithoutProgress"})
         - #! Upstream joins the two metrics with a bare `and`, which matches on all labels. The out-of-sync series also
           #! carries the peer connection's labels, so nothing ever matched and a stalled resync never alerted.
+          #! A device resyncing from several peers is stalled only while none of them makes progress, hence `min`.
           expr: >-
             drbd_device_state{drbd_device_state="Inconsistent"} == 1
-            and on (job, instance, name, volume) delta(drbd_peerdevice_outofsync_bytes[5m]) >= 0
+            and on (job, instance, name, volume)
+            min by (job, instance, name, volume) (delta(drbd_peerdevice_outofsync_bytes[5m])) >= 0
 
 #@overlay/match by=overlay.subset({"kind": "PodMonitor", "metadata": {"name": "linstor-satellite"}})
 ---
