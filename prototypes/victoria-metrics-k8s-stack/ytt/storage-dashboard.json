@@ -243,7 +243,7 @@
         "spec": {
           "id": 3,
           "title": "Used",
-          "description": "Bytes in use on mounted volumes. Unmounted claims report nothing.",
+          "description": "Bytes in use on mounted volumes. Unmounted claims report nothing. local-path claims are left out: kubelet reports the whole node filesystem for them.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -259,7 +259,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "sum(max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"}))",
+                        "expr": "sum(max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"}))",
                         "refId": "A",
                         "legendFormat": "",
                         "range": false,
@@ -336,7 +336,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "max(max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"}) / max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{job=\"kubelet\", namespace=~\"$namespace\"}))",
+                        "expr": "max(max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"}) / max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"}))",
                         "refId": "A",
                         "legendFormat": "",
                         "range": false,
@@ -422,7 +422,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "count(predict_linear(kubelet_volume_stats_available_bytes{job=\"kubelet\", namespace=~\"$namespace\"}[7d], 14 * 86400) < 0 unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_access_mode{access_mode=\"ReadOnlyMany\"} == 1 unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_labels{label_excluded_from_alerts=\"true\"} == 1)",
+                        "expr": "count(predict_linear(kubelet_volume_stats_available_bytes{job=\"kubelet\", namespace=~\"$namespace\"}[7d], 14 * 86400) < 0 unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_access_mode{access_mode=\"ReadOnlyMany\"} == 1 unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_labels{label_excluded_from_alerts=\"true\"} == 1)",
                         "refId": "A",
                         "legendFormat": "",
                         "range": false,
@@ -685,7 +685,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "topk(12, max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"}) / max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{job=\"kubelet\", namespace=~\"$namespace\"}))",
+                        "expr": "topk(12, max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"}) / max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"}))",
                         "refId": "A",
                         "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}",
                         "range": false,
@@ -774,7 +774,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "sort_desc(sum by (namespace) (max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"})))",
+                        "expr": "sort_desc(sum by (namespace) (max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"})))",
                         "refId": "A",
                         "legendFormat": "{{namespace}}",
                         "range": false,
@@ -1337,7 +1337,7 @@
         "spec": {
           "id": 16,
           "title": "Volumes",
-          "description": "One row per claim. Usage columns stay empty while no pod mounts the volume. Click a namespace to narrow the dashboard to it.",
+          "description": "One row per claim. Usage columns stay empty while no pod mounts the volume, and always for local-path claims, whose stats cover the whole node filesystem. Click a namespace to narrow the dashboard to it.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1373,7 +1373,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "max by (namespace, persistentvolumeclaim, node) (kubelet_volume_stats_capacity_bytes{job=\"kubelet\", namespace=~\"$namespace\"})",
+                        "expr": "max by (namespace, persistentvolumeclaim, node) (kubelet_volume_stats_capacity_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"})",
                         "refId": "capacity",
                         "legendFormat": "",
                         "range": false,
@@ -1393,7 +1393,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"})",
+                        "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"})",
                         "refId": "used",
                         "legendFormat": "",
                         "range": false,
@@ -1413,7 +1413,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"}) / max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{job=\"kubelet\", namespace=~\"$namespace\"})",
+                        "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"}) / max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"})",
                         "refId": "ratio",
                         "legendFormat": "",
                         "range": false,
@@ -1433,7 +1433,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{job=\"kubelet\", namespace=~\"$namespace\"})",
+                        "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"})",
                         "refId": "free",
                         "legendFormat": "",
                         "range": false,
@@ -1453,7 +1453,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"}) - (max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"}) offset 1d)",
+                        "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"}) - (max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"}) offset 1d)",
                         "refId": "growth",
                         "legendFormat": "",
                         "range": false,
@@ -1473,7 +1473,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "(max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{job=\"kubelet\", namespace=~\"$namespace\"}) / -deriv(max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{job=\"kubelet\", namespace=~\"$namespace\"})[7d:])) / 86400 > 0 < 365",
+                        "expr": "(max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"}) / -deriv(max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"})[7d:])) / 86400 > 0 < 365",
                         "refId": "eta",
                         "legendFormat": "",
                         "range": false,
@@ -1787,7 +1787,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"}) / max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{job=\"kubelet\", namespace=~\"$namespace\"})",
+                        "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"}) / max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"})",
                         "refId": "A",
                         "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}",
                         "range": true,
@@ -1887,7 +1887,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"})",
+                        "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"})",
                         "refId": "A",
                         "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}",
                         "range": true,
@@ -1965,7 +1965,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "deriv(max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"})[1h:]) * 3600",
+                        "expr": "deriv(max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\", namespace=~\"$namespace\"} unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass=\"local-path\"})[1h:]) * 3600",
                         "refId": "A",
                         "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}",
                         "range": true,
