@@ -93,7 +93,10 @@ Before step 1, stop everything that could restart a writer or recreate the claim
    `kubectl patch pv "$pv" --type json -p '[{"op":"remove","path":"/spec/claimRef"}]'`. It turns `Available`.
 6. Recreate the claim under its original name, with `storageClassName: piraeus-r2-v1`, `volumeName: <pv>`, and the same
    size and access mode. Check that `kubectl -n <ns> get pvc <claim>` shows `Bound` to that PV before anything starts.
-   A claim without `volumeName` would bind a fresh, empty volume.
+   A claim without `volumeName` would bind a fresh, empty volume. Create it with `kubectl create`, not `kubectl apply`:
+   ArgoCD's sync patches against the `last-applied-configuration` annotation that `apply` leaves, tries to clear
+   `volumeName`, and fails on the bound claim's immutable spec. If it is there already, remove it with
+   `kubectl -n <ns> annotate pvc <claim> kubectl.kubernetes.io/last-applied-configuration-`.
 7. Change `storageClassName` in git, keeping `pause-sync.ytt.yaml`. For a StatefulSet, first run
    `kubectl delete sts <name> --cascade=orphan`, because `volumeClaimTemplates` are immutable and ArgoCD has to recreate
    the StatefulSet. Merge, then sync that revision by hand: `argocd app sync <app>`. It finds the claim already there and
