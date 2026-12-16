@@ -4,7 +4,6 @@ kind: StorageClass
 metadata:
   annotations:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
-    storageclass.kubernetes.io/is-default-class: "true"
   name: synology-iscsi-btrfs-retain-v1
 parameters:
   dsm: ref+sops://static/dsm-1.sops.yaml#/host+

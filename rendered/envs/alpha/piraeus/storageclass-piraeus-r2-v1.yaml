@@ -4,6 +4,7 @@ kind: StorageClass
 metadata:
   annotations:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
+    storageclass.kubernetes.io/is-default-class: "true"
   name: piraeus-r2-v1
 parameters:
   linstor.csi.linbit.com/placementCount: "2"
