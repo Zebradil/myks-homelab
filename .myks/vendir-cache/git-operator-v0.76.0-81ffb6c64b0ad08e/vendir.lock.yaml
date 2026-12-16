@@ -1,0 +1,12 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: a40d88dd1ee30e31190943ce68c098eafda2690ff531b594d1188f1c8622d3d4
+    git:
+      commitTitle: cut release v0.76.0 (#2864)
+      sha: 459199b62bd78c30a8bda6d826ca98a07b4cc25a
+      tags:
+      - api/v0.76.0
+    path: .
+  path: .myks/vendir-cache/git-operator-v0.76.0-81ffb6c64b0ad08e/data
+kind: LockConfig
