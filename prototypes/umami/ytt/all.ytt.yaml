@@ -133,6 +133,9 @@ spec:
       spec:
         accessModes:
           - ReadWriteOnce
+        #@ if pg.storageClass:
+        storageClassName: #@ pg.storageClass
+        #@ end
         resources:
           requests:
             storage: #@ pg.storageSize
