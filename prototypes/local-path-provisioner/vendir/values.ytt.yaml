@@ -1,0 +1,12 @@
+#@data/values
+---
+prototype:
+  sources:
+    local-path-provisioner:
+      git:
+        ref: v0.0.39
+        url: https://github.com/rancher/local-path-provisioner
+      includePaths:
+        - deploy/local-path-storage.yaml
+      newRootPath: deploy
+      plugin: ytt

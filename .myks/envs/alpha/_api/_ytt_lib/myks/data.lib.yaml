@@ -89,6 +89,8 @@ environment:
     name: ""
   - proto: lan-dns-probe
     name: ""
+  - proto: local-path-provisioner
+    name: local-path-storage
   - proto: octo-sts
     name: ""
   - proto: librespeed

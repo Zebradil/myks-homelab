@@ -1,0 +1,12 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: c131b3d99c11b68e65e61d2f8173c6298122d8aaf258d6680840a72cc8bce0c7
+    git:
+      commitTitle: 'chore: release 0.0.39...'
+      sha: 21f7208e29e88c314e9bf29829860c44831bd57d
+      tags:
+      - v0.0.39
+    path: .
+  path: .myks/vendir-cache/git-local-path-provisioner-v0.0.39-3c48e57355ca5f18/data
+kind: LockConfig

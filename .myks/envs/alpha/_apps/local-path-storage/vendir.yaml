@@ -1,0 +1,13 @@
+apiVersion: vendir.k14s.io/v1alpha1
+kind: Config
+directories:
+- path: ytt/local-path-provisioner
+  contents:
+  - path: .
+    lazy: true
+    git:
+      url: https://github.com/rancher/local-path-provisioner
+      ref: v0.0.39
+    includePaths:
+    - deploy/local-path-storage.yaml
+    newRootPath: deploy
