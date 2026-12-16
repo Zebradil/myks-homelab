@@ -5,3 +5,5 @@ application:
   restrictEgress: false
   sklad:
     kbRepo: git@github.com:zebradil/know.git
+    storage:
+      className: piraeus-r2-v1
