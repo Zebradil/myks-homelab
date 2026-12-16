@@ -52,6 +52,9 @@ spec:
     storage:
       volumeClaimTemplate:
         spec:
+          #! The 5y tier stays on the NAS (default class); only the short-term cluster moved to Piraeus.
+          #@overlay/remove
+          storageClassName: ""
           resources:
             requests:
               storage: 20Gi

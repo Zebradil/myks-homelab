@@ -37,4 +37,5 @@ spec:
           resources:
             requests:
               storage: 20Gi
+          storageClassName: piraeus-r2-v1
     storageDataPath: /vm-data
