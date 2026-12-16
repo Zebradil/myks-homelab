@@ -1,0 +1,20 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  labels:
+    app.kubernetes.io/component: piraeus-operator
+    app.kubernetes.io/instance: piraeus
+    app.kubernetes.io/name: piraeus-datastore
+  name: piraeus
+  namespace: piraeus
+spec:
+  dnsNames:
+    - piraeus-webhook-service.piraeus.svc
+  issuerRef:
+    kind: Issuer
+    name: piraeus-selfsigned
+  privateKey:
+    rotationPolicy: Always
+  secretName: piraeus-tls

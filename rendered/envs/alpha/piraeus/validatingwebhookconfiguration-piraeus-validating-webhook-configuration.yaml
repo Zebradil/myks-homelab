@@ -1,0 +1,120 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+    cert-manager.io/inject-ca-from: piraeus/piraeus
+  labels:
+    app.kubernetes.io/component: piraeus-operator
+    app.kubernetes.io/instance: piraeus
+    app.kubernetes.io/name: piraeus-datastore
+  name: piraeus-validating-webhook-configuration
+webhooks:
+  - admissionReviewVersions:
+      - v1
+    clientConfig:
+      service:
+        name: piraeus-webhook-service
+        namespace: piraeus
+        path: /validate-piraeus-io-v1-linstorcluster
+    failurePolicy: Fail
+    name: vlinstorcluster.kb.io
+    rules:
+      - apiGroups:
+          - piraeus.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - linstorclusters
+    sideEffects: None
+    timeoutSeconds: 2
+  - admissionReviewVersions:
+      - v1
+    clientConfig:
+      service:
+        name: piraeus-webhook-service
+        namespace: piraeus
+        path: /validate-piraeus-io-v1-linstornodeconnection
+    failurePolicy: Fail
+    name: vlinstornodeconnection.kb.io
+    rules:
+      - apiGroups:
+          - piraeus.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - linstornodeconnections
+    sideEffects: None
+    timeoutSeconds: 2
+  - admissionReviewVersions:
+      - v1
+    clientConfig:
+      service:
+        name: piraeus-webhook-service
+        namespace: piraeus
+        path: /validate-piraeus-io-v1-linstorsatellite
+    failurePolicy: Fail
+    name: vlinstorsatellite.kb.io
+    rules:
+      - apiGroups:
+          - piraeus.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - linstorsatellites
+    sideEffects: None
+    timeoutSeconds: 2
+  - admissionReviewVersions:
+      - v1
+    clientConfig:
+      service:
+        name: piraeus-webhook-service
+        namespace: piraeus
+        path: /validate-piraeus-io-v1-linstorsatelliteconfiguration
+    failurePolicy: Fail
+    name: vlinstorsatelliteconfiguration.kb.io
+    rules:
+      - apiGroups:
+          - piraeus.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - linstorsatelliteconfigurations
+    sideEffects: None
+    timeoutSeconds: 2
+  - admissionReviewVersions:
+      - v1
+    clientConfig:
+      service:
+        name: piraeus-webhook-service
+        namespace: piraeus
+        path: /validate-storage-k8s-io-v1-storageclass
+    failurePolicy: Fail
+    matchConditions:
+      - expression: object.provisioner == "linstor.csi.linbit.com"
+        name: linstor-provisioner
+    name: vstorageclass.kb.io
+    rules:
+      - apiGroups:
+          - storage.k8s.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - storageclasses
+    sideEffects: None
+    timeoutSeconds: 2

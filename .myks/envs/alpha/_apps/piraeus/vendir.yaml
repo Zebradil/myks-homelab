@@ -1,0 +1,23 @@
+apiVersion: vendir.k14s.io/v1alpha1
+kind: Config
+directories:
+- path: charts/piraeus
+  contents:
+  - path: .
+    lazy: true
+    helmChart:
+      name: piraeus
+      version: 2.12.1
+      repository:
+        url: oci://ghcr.io/piraeusdatastore/piraeus-operator
+- path: ytt/monitoring
+  contents:
+  - path: .
+    lazy: true
+    git:
+      url: https://github.com/piraeusdatastore/piraeus-operator
+      ref: v2.12.1
+    includePaths:
+    - config/extras/monitoring/alerts.yaml
+    - config/extras/monitoring/*-monitor.yaml
+    newRootPath: config/extras/monitoring

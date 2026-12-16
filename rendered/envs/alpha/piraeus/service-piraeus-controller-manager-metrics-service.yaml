@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  labels:
+    app.kubernetes.io/component: piraeus-operator
+    app.kubernetes.io/instance: piraeus
+    app.kubernetes.io/name: piraeus-datastore
+  name: piraeus-controller-manager-metrics-service
+  namespace: piraeus
+spec:
+  ports:
+    - name: metrics
+      port: 443
+      targetPort: 8443
+  selector:
+    app.kubernetes.io/component: piraeus-operator
+    app.kubernetes.io/instance: piraeus
+    app.kubernetes.io/name: piraeus-datastore
+  type: ClusterIP

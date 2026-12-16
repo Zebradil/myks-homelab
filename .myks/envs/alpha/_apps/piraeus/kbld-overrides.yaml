@@ -1,0 +1,5 @@
+apiVersion: kbld.k14s.io/v1alpha1
+kind: Config
+overrides:
+    - image: quay.io/piraeusdatastore/piraeus-operator:v2.12.1
+      newImage: oci.zebradil.dev/quay.io-cache/piraeusdatastore/piraeus-operator:v2.12.1

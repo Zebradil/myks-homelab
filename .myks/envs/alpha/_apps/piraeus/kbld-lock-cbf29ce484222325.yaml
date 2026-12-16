@@ -1,0 +1,7 @@
+apiVersion: kbld.k14s.io/v1alpha1
+kind: Config
+minimumRequiredVersion: 0.49.2
+overrides:
+- image: quay.io/piraeusdatastore/piraeus-operator:v2.12.1
+  newImage: quay.io/piraeusdatastore/piraeus-operator@sha256:1ee785f74e247928f36899e8e41b1af552a0ea3b2df5ec5d2adfa3941247535c
+  preresolved: true

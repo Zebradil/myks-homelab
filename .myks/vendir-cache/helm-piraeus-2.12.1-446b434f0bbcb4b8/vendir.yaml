@@ -1,0 +1,13 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - helmChart:
+      name: piraeus
+      repository:
+        url: oci://ghcr.io/piraeusdatastore/piraeus-operator
+      version: 2.12.1
+    lazy: true
+    path: .
+  path: .myks/vendir-cache/helm-piraeus-2.12.1-446b434f0bbcb4b8/data
+kind: Config
+minimumRequiredVersion: ""

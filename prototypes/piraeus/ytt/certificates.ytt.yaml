@@ -1,0 +1,36 @@
+---
+#! Issues the operator's webhook certificate and the LINSTOR internal CA below.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: piraeus-selfsigned
+spec:
+  selfSigned: {}
+
+---
+#! A CA only for the LINSTOR controller and satellites, which only need to trust each other.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: linstor-internal-ca
+spec:
+  commonName: linstor-internal-ca
+  secretName: linstor-internal-ca
+  duration: 87600h
+  isCA: true
+  usages:
+    - signing
+    - key encipherment
+    - cert sign
+  issuerRef:
+    name: piraeus-selfsigned
+    kind: Issuer
+
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: linstor-internal-ca
+spec:
+  ca:
+    secretName: linstor-internal-ca

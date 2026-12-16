@@ -1,0 +1,48 @@
+#@ load("@ytt:overlay", "overlay")
+
+#! Upstream ships Prometheus Operator objects. They are rendered here as VictoriaMetrics objects instead of letting the
+#! VM operator convert them: it runs without owner references on converted objects, so removing a source would leave
+#! its converted copy in the cluster, out of ArgoCD's reach.
+
+#@overlay/match by=overlay.subset({"kind": "PrometheusRule"})
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+spec:
+  groups:
+    #@overlay/match by="name"
+    - name: drbd.rules
+      rules:
+        #@overlay/match by=overlay.subset({"alert": "drbdResourceResyncWithoutProgress"})
+        - #! Upstream joins the two metrics with a bare `and`, which matches on all labels. The out-of-sync series also
+          #! carries the peer connection's labels, so nothing ever matched and a stalled resync never alerted.
+          #! A device resyncing from several peers is stalled only while none of them makes progress, hence `min`.
+          expr: >-
+            drbd_device_state{drbd_device_state="Inconsistent"} == 1
+            and on (job, instance, name, volume)
+            min by (job, instance, name, volume) (delta(drbd_peerdevice_outofsync_bytes[5m])) >= 0
+
+#@overlay/match by=overlay.subset({"kind": "PodMonitor", "metadata": {"name": "linstor-satellite"}})
+---
+spec:
+  podMetricsEndpoints:
+    #@overlay/match by=overlay.all
+    -
+      #@overlay/remove
+      relabelings: []
+      #@overlay/match missing_ok=True
+      relabelConfigs:
+        - action: replace
+          sourceLabels:
+            - __meta_kubernetes_pod_node_name
+          targetLabel: node
+
+#@overlay/match by=overlay.subset({"kind": "PodMonitor"}), expects=2
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+
+#@overlay/match by=overlay.subset({"kind": "ServiceMonitor"})
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape

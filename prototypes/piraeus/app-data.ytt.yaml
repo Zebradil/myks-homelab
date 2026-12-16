@@ -1,0 +1,7 @@
+#@data/values-schema
+---
+#@overlay/match-child-defaults missing_ok=True
+application:
+  #! Nodes that hold volume data. LINSTOR adds a diskless tiebreaker on another node for quorum.
+  storageNodes: [""]
+  replicas: 2

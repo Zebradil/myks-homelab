@@ -1,0 +1,10 @@
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: host-network
+spec:
+  podTemplate:
+    spec:
+      hostNetwork: true

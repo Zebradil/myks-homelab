@@ -57,6 +57,7 @@ environment:
     - proto: librespeed
     - proto: outdoor-weather
     - proto: paperless
+    - proto: piraeus
     - proto: snmp-exporter
     - proto: starbase80
     - proto: synology-csi

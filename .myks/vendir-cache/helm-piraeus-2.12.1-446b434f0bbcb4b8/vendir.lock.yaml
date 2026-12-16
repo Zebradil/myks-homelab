@@ -1,0 +1,10 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: dcaa824c33814a98bb1dc85d68fef9b2cc411b36c3da71ab113bd64503af95a3
+    helmChart:
+      appVersion: v2.12.1
+      version: 2.12.1
+    path: .
+  path: .myks/vendir-cache/helm-piraeus-2.12.1-446b434f0bbcb4b8/data
+kind: LockConfig

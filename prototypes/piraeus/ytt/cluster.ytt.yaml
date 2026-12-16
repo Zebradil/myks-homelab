@@ -1,0 +1,97 @@
+#@ load("@ytt:data", "data")
+
+#@ ap = data.values.application
+
+---
+apiVersion: piraeus.io/v1
+kind: LinstorCluster
+metadata:
+  name: linstorcluster
+spec:
+  #! Serves ReadWriteMany volumes over NFS; nothing here needs them.
+  nfsServer:
+    enabled: false
+  #! The satellites listen on the host network, so controller traffic uses TLS (port 3367) with a CA of its own
+  #! (ytt/certificates.ytt.yaml). The znix firewall admits it only from cluster nodes.
+  internalTLS:
+    certManager:
+      name: linstor-internal-ca
+      kind: Issuer
+
+---
+#! The nodes run NixOS, which loads DRBD itself (znix: modules/nixos/k3s-node.nix). The module loader compiles DRBD
+#! against distro kernel headers, which NixOS does not have at the paths it mounts, so it and its volumes go.
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  name: host-drbd-module
+spec:
+  podTemplate:
+    spec:
+      initContainers:
+        - name: drbd-module-loader
+          $patch: delete
+      volumes:
+        - name: lib-modules
+          $patch: delete
+        - name: usr-src
+          $patch: delete
+
+---
+#! DRBD replicates over the host network, so a satellite pod restart (operator upgrade, config change) does not cut
+#! replication; with the default pod network the DRBD connections share the pod's lifetime. The nodes' firewall admits
+#! the satellite (3367, TLS), drbd-reactor (9942) and DRBD (7000-7999) ports only from cluster nodes (znix:
+#! modules/nixos/k3s-node.nix).
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  name: host-network
+spec:
+  podTemplate:
+    spec:
+      hostNetwork: true
+
+---
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  name: internal-tls
+spec:
+  internalTLS:
+    certManager:
+      name: linstor-internal-ca
+      kind: Issuer
+
+---
+#! Sparse files on the nodes' existing root filesystem, no dedicated partition. On ext4 this pool takes no snapshots:
+#! FILE_THIN snapshots need reflinks.
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  name: storage-pool
+spec:
+  nodeAffinity:
+    nodeSelectorTerms:
+      - matchExpressions:
+          - key: kubernetes.io/hostname
+            operator: In
+            values: #@ ap.storageNodes
+  storagePools:
+    - name: local
+      fileThinPool:
+        directory: /var/lib/linstor-pools/local
+
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: #@ "piraeus-r{}-v1".format(ap.replicas)
+provisioner: linstor.csi.linbit.com
+allowVolumeExpansion: true
+#! As for the Synology classes: deleting a PVC must not delete the data.
+reclaimPolicy: Retain
+#! Places a replica on the node the pod lands on, so reads stay local.
+volumeBindingMode: WaitForFirstConsumer
+parameters:
+  linstor.csi.linbit.com/storagePool: local
+  linstor.csi.linbit.com/placementCount: #@ str(ap.replicas)
