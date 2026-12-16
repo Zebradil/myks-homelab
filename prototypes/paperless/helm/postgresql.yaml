@@ -18,3 +18,5 @@ primary:
   resources: #@ res("20m", "64Mi", "256Mi")
   persistence:
     size: 1Gi
+    #! Empty (chart default): the cluster's default StorageClass.
+    storageClass: #@ data.values.application.paperless.storage.className

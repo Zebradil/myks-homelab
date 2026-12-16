@@ -12,6 +12,8 @@ application:
       consume: 1Gi
       data: 2Gi
       media: 5Gi
+      #! Empty: the cluster's default StorageClass.
+      className: ''
     env:
       PAPERLESS_DBENGINE: postgresql
       PAPERLESS_DBHOST: postgresql
