@@ -19,6 +19,8 @@ application:
   #! renovate: datasource=docker
   image: ghcr.io/dani-garcia/vaultwarden:1.37.4
   storageSize: 1Gi
+  #! Empty: the cluster's default StorageClass.
+  storageClass: ""
   name: ""
   #! NOTE: The secrets checksum is used to trigger pods restart whin secrets
   #! are updated. YTT doesn't have access to actual secrets values during the

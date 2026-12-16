@@ -3,3 +3,4 @@
 application:
   #! Sends mail, fetches site icons and uploads backups.
   restrictEgress: false
+  storageClass: piraeus-r2-v1
