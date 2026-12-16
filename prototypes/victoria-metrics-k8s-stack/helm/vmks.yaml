@@ -73,10 +73,12 @@ vmalert:
 alertmanager:
   spec:
     resources: #@ res("10m", "32Mi", "128Mi")
-    #! Keeps silences and the notification log across pod restarts.
+    #! Keeps silences and the notification log across pod restarts, on
+    #! replicated node disks so alerting survives a NAS outage.
     storage:
       volumeClaimTemplate:
         spec:
+          storageClassName: piraeus-r2-v1
           resources:
             requests:
               storage: 1Gi

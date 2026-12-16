@@ -35,6 +35,7 @@ spec:
         resources:
           requests:
             storage: 1Gi
+        storageClassName: piraeus-r2-v1
   templates:
     - key: monzo.tmpl
       name: vmalertmanager-vmks-monzo-tpl
