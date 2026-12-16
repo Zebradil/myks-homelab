@@ -78,8 +78,11 @@ Before step 1, stop everything that could restart a writer or recreate the claim
   (`vmstorage`, `vmalertmanager`): `kubectl -n vmks patch <vmcluster|vmalertmanager> <name> --type merge -p
   '{"spec":{"paused":true}}'`. In step 7 the storage class changes in the owning resource instead, and the operator
   recreates the StatefulSet once unpaused. VictoriaMetrics documents the vmstorage case in its
-  [FAQ](https://docs.victoriametrics.com/operator/faq/#how-to-change-vmstorage-pvc-storage-class); check
-  VMAlertmanager's behaviour before relying on it.
+  [FAQ](https://docs.victoriametrics.com/operator/faq/#how-to-change-vmstorage-pvc-storage-class). VMAlertmanager
+  does the same: operator v0.75.0 deleted its StatefulSet with `Orphan` and recreated it, keeping the pod and the
+  claim. The operator finds claims by the StatefulSet's selector labels, so in step 6 copy the original claim's labels
+  onto the new one. Once the claim is bound, the paused StatefulSet can be scaled back up before the git change, which
+  shortens the outage; its pod spec does not change.
 
 1. Scale the app to 0.
 2. Create a staging claim (`<claim>-piraeus`) on `piraeus-r2-v1` with the same size and access mode. Copy the data into
