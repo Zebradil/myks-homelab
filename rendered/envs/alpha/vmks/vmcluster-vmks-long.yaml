@@ -40,6 +40,7 @@ spec:
           resources:
             requests:
               storage: 2Gi
+          storageClassName: local-path
   vmstorage:
     replicaCount: 1
     resources:
