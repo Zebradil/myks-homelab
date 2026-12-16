@@ -6,8 +6,12 @@ grafana:
   persistence:
     enabled: true
     size: 2Gi
+    storageClassName: piraeus-r2-v1
     accessModes:
-      - ReadWriteMany
+      - ReadWriteOnce
+  #! A ReadWriteOnce volume attaches to one node at a time, so the old pod has to stop before the new one starts.
+  deploymentStrategy:
+    type: Recreate
   adminPassword: #@ sops("0", "adminPassword")
   service:
     portName: http

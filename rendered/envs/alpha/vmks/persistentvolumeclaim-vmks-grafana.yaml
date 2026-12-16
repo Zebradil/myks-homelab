@@ -12,7 +12,8 @@ metadata:
   namespace: vmks
 spec:
   accessModes:
-    - ReadWriteMany
+    - ReadWriteOnce
   resources:
     requests:
       storage: 2Gi
+  storageClassName: piraeus-r2-v1
