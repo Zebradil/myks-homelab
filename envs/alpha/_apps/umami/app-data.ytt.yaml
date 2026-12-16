@@ -7,3 +7,4 @@ application:
     appSecret: #@ sops("0", "appSecret")
   postgresql:
     password: #@ sops("0", "databasePassword")
+    storageClass: piraeus-r2-v1

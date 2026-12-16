@@ -18,5 +18,7 @@ application:
     #! renovate: datasource=docker
     image: postgres:18.7-alpine
     storageSize: 2Gi
+    #! Empty: the cluster's default StorageClass.
+    storageClass: ''
     #@schema/validation min_len=1
     password: ''
