@@ -40,6 +40,9 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
+  #@ if a.storageClass:
+  storageClassName: #@ a.storageClass
+  #@ end
   resources:
     requests:
       storage: #@ a.storageSize

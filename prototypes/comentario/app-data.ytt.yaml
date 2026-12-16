@@ -8,6 +8,8 @@ application:
   #! renovate: datasource=docker
   image: registry.gitlab.com/comentario/comentario:v3.19.0-ubuntu
   storageSize: 2Gi
+  #! Empty: the cluster's default StorageClass.
+  storageClass: ""
   name: ""
   #! NOTE: The secrets checksum is used to trigger pods restart whin secrets
   #! are updated. YTT doesn't have access to actual secrets values during the

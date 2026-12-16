@@ -3,3 +3,4 @@
 application:
   #! Sends mail through Gmail SMTP.
   restrictEgress: false
+  storageClass: piraeus-r2-v1
