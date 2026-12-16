@@ -12,13 +12,18 @@ persistence:
   persistentVolumeClaim:
     registry:
       size: 75Gi
+    #! Metadata, cache and job logs live on replicated node disks; the registry's blobs and Trivy's
+    #! vulnerability DB (both re-downloadable) stay on the NAS default class.
     jobservice:
       jobLog:
         size: 1Gi
+        storageClass: piraeus-r2-v1
     database:
       size: 1Gi
+      storageClass: piraeus-r2-v1
     redis:
       size: 1Gi
+      storageClass: piraeus-r2-v1
     trivy:
       size: 5Gi
 
