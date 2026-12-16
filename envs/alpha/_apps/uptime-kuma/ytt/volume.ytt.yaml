@@ -37,6 +37,7 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
+  storageClassName: piraeus-r2-v1
   resources:
     requests:
       storage: 5Gi
