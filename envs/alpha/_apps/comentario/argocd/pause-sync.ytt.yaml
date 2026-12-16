@@ -1,0 +1,10 @@
+#! Automated sync off while comentario/data moves to piraeus-r2-v1
+#! (prototypes/piraeus/README.md, "Moving a volume from the NAS").
+#@ load("@ytt:overlay", "overlay")
+
+#@overlay/match by=overlay.subset({"kind": "Application"})
+---
+spec:
+  syncPolicy:
+    #@overlay/remove
+    automated: {}
