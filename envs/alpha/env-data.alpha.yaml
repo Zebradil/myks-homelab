@@ -53,6 +53,8 @@ environment:
     - proto: kasha
     - proto: sklad
     - proto: lan-dns-probe
+    - proto: local-path-provisioner
+      name: local-path-storage
     - proto: octo-sts
     - proto: librespeed
     - proto: outdoor-weather

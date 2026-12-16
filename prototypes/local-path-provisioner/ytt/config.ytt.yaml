@@ -1,0 +1,22 @@
+#@ load("@ytt:data", "data")
+#@ load("@ytt:overlay", "overlay")
+#@ load("@ytt:json", "json")
+#@ load("@ytt:yaml", "yaml")
+
+#! k3s's built-in local-storage addon used this path; keeping it lets the provisioner delete volumes that addon created.
+#@ config = {
+#@   "nodePathMap": [{"node": "DEFAULT_PATH_FOR_NON_LISTED_NODES", "paths": ["/var/lib/rancher/k3s/storage"]}],
+#@ }
+
+#@ def helper_pod(old, _):
+#@   pod = yaml.decode(old)
+#@   pod["spec"]["containers"][0]["image"] = data.values.application.helperImage
+#@   return yaml.encode(pod)
+#@ end
+
+#@overlay/match by=overlay.subset({"kind": "ConfigMap", "metadata": {"name": "local-path-config"}})
+---
+data:
+  config.json: #@ json.encode(config, indent=2)
+  #@overlay/replace via=helper_pod
+  helperPod.yaml:

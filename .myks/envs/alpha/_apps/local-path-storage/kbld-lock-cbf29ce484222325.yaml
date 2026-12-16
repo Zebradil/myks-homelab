@@ -1,0 +1,7 @@
+apiVersion: kbld.k14s.io/v1alpha1
+kind: Config
+minimumRequiredVersion: 0.49.2
+overrides:
+- image: docker.io/rancher/local-path-provisioner:v0.0.39
+  newImage: index.docker.io/rancher/local-path-provisioner@sha256:1032cd465cdc5be1a30ac0516d19faa853effcb8affba6b5a3d9c71779dc54a7
+  preresolved: true

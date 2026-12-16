@@ -1,0 +1,7 @@
+#@data/values-schema
+---
+#@overlay/match-child-defaults missing_ok=True
+application:
+  #! Image of the short-lived pod that creates and removes volume directories on the node.
+  #! renovate: datasource=docker
+  helperImage: busybox:1.37.0
