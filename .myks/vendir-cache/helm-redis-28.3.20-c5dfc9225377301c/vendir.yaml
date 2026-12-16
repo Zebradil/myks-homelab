@@ -5,9 +5,9 @@ directories:
       name: redis
       repository:
         url: oci://registry-1.docker.io/bitnamicharts
-      version: 28.3.18
+      version: 28.3.20
     lazy: true
     path: .
-  path: .myks/vendir-cache/helm-redis-28.3.18-9734ef7c596a2d7/data
+  path: .myks/vendir-cache/helm-redis-28.3.20-c5dfc9225377301c/data
 kind: Config
 minimumRequiredVersion: ""
