@@ -178,3 +178,4 @@ spec:
         resources:
           requests:
             storage: 1Gi
+        storageClassName: piraeus-r2-v1

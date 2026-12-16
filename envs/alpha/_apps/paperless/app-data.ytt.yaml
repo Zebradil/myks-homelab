@@ -4,6 +4,8 @@
 ---
 application:
   paperless:
+    storage:
+      className: piraeus-r2-v1
     env:
       PAPERLESS_SECRET_KEY: #@ sops("0", "sessionSecretKey")
     sftp:

@@ -189,6 +189,9 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
+  #@ if ap.paperless.storage.className:
+  storageClassName: #@ ap.paperless.storage.className
+  #@ end
   resources:
     requests:
       storage: #@ ap.paperless.storage.data
@@ -200,6 +203,9 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
+  #@ if ap.paperless.storage.className:
+  storageClassName: #@ ap.paperless.storage.className
+  #@ end
   resources:
     requests:
       storage: #@ ap.paperless.storage.media
@@ -211,6 +217,9 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
+  #@ if ap.paperless.storage.className:
+  storageClassName: #@ ap.paperless.storage.className
+  #@ end
   resources:
     requests:
       storage: #@ ap.paperless.storage.consume
