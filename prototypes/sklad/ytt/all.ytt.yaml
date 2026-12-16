@@ -55,6 +55,9 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
+  #@ if a.storage.className:
+  storageClassName: #@ a.storage.className
+  #@ end
   resources:
     requests:
       storage: #@ a.storage.know
@@ -66,6 +69,9 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
+  #@ if a.storage.className:
+  storageClassName: #@ a.storage.className
+  #@ end
   resources:
     requests:
       storage: #@ a.storage.state

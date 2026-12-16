@@ -16,6 +16,8 @@ application:
       #! Minimum size with synology-csi is 1Gi.
       know: 1Gi
       state: 1Gi
+      #! Empty: the cluster's default StorageClass.
+      className: ''
     oauth:
       #! Existing Authelia instance acts as the OAuth AS. Issuer is the root
       #! domain (no path suffix); JWKS lives at /jwks.json (not the default
