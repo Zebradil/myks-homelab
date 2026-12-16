@@ -95,9 +95,11 @@ vmcluster:
       replicaCount: 1
       #! vmstorage sizes its caches from the memory limit, so a working set close to the limit is expected.
       resources: #@ res("150m", "1Gi", "2Gi")
+      #! Replicated node disks, so monitoring keeps working through a NAS outage.
       storage:
         volumeClaimTemplate:
           spec:
+            storageClassName: piraeus-r2-v1
             resources:
               requests:
                 storage: 20Gi
