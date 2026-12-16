@@ -6,7 +6,8 @@ stays on the NAS (`synology-iscsi-btrfs-retain-v1`).
 
 ## Layout
 
-- **Storage class `piraeus-r2-v1`:** two replicas, `Retain`, `WaitForFirstConsumer`. Placement prefers the node of the
+- **Storage class `piraeus-r2-v1`:** the cluster's default class. Two replicas, `Retain`, `WaitForFirstConsumer`. It is
+  `ReadWriteOnce` only: a Deployment using it needs the `Recreate` strategy. Placement prefers the node of the
   pod that first uses the volume, so its reads are usually local. Locality is best effort: a pod on junior (no storage
   pool), or one rescheduled to the third node, reads over the network.
 - **Storage nodes:** d1, d2 and d3 (`application.storageNodes`). Each one keeps the volumes as sparse files in a
@@ -85,10 +86,17 @@ Before step 1, stop everything that could restart a writer or recreate the claim
   shortens the outage; its pod spec does not change.
 
 1. Scale the app to 0.
-2. Create a staging claim (`<claim>-piraeus`) on `piraeus-r2-v1` with the same size and access mode. Copy the data into
+2. Create a staging claim (`<claim>-piraeus`) on `piraeus-r2-v1` with the same size, `ReadWriteOnce`. Copy the data into
    it, for example with [pv-migrate](https://github.com/utkuozdemir/pv-migrate):
    `pv-migrate --source <claim> --dest <claim>-piraeus -n <ns> -N <ns>` (`-n` sets only the source namespace). Its job
-   pod is the first consumer, so the staging claim binds then.
+   pod is the first consumer, so the staging claim binds then. Compare both trees (checksum, mode, owner, size) in a pod
+   that mounts both claims and prints only the verdict: `kubectl run -i` loses lines of long output. Go on only when the
+   copy succeeded and the trees match.
+
+   rsync failing with `read errors mapping ...: I/O error` means the NAS volume has unreadable blocks. Find them with
+   `dd bs=4096 skip=<n> count=1` per block. For a SQLite file, copy it with `dd conv=noerror,sync`, see which table owns
+   the bad page (`select name from dbstat where pageno=<n>`), and rebuild it with `sqlite3 <copy> .recover`. That needs
+   a `sqlite3` built with `SQLITE_ENABLE_DBPAGE_VTAB` (Debian's is; Alpine's is not).
 3. Note the populated volume: `pv=$(kubectl -n <ns> get pvc <claim>-piraeus -o jsonpath='{.spec.volumeName}')`.
 4. Delete the original claim and the staging claim. Both classes are `Retain`, so both PVs stay, with their data, as
    `Released`.
@@ -103,17 +111,24 @@ Before step 1, stop everything that could restart a writer or recreate the claim
 7. Change `storageClassName` in git, keeping `pause-sync.ytt.yaml`. For a StatefulSet, first run
    `kubectl delete sts <name> --cascade=orphan`, because `volumeClaimTemplates` are immutable and ArgoCD has to recreate
    the StatefulSet. Merge, then sync that revision by hand: `argocd app sync <app>`. It finds the claim already there and
-   matching.
-8. Unpause the owning operator, start the app (if the sync did not) and check its data.
+   matching. The recreated StatefulSet adopts the running pod only if the pod template is unchanged: an annotation the
+   live template has and git lacks, such as `kubectl.kubernetes.io/restartedAt` from a `rollout restart`, makes it
+   replace the pod.
+
+   Moving a Deployment from `ReadWriteMany` to Piraeus also changes its strategy to `Recreate`. ArgoCD's server-side
+   diff then fails with `spec.strategy.rollingUpdate: Forbidden` until the live object drops the defaulted block:
+   `kubectl -n <ns> patch deploy <name> --type merge -p '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}'`.
+8. Unpause the owning operator, start the app (if the sync did not) and check its data. The new volume is ext4, with a
+   root-owned `lost+found` at its root. Apps that walk the volume root (a git working tree, for example) trip over it;
+   it is empty and safe to `rmdir`. Postgres refuses to start if `PGDATA` is the volume root, so check it points at a
+   subdirectory.
 9. Delete `pause-sync.ytt.yaml`, render and merge, so automated sync is back on.
 10. Free the old LUN while its PV still exists:
     `kubectl patch pv <old> -p '{"spec":{"persistentVolumeReclaimPolicy":"Delete"}}'`. Synology `Retain` PVs otherwise
     stay on the NAS forever.
 
-| Wave | Volumes | Notes |
-| --- | --- | --- |
-| 1 | `vmks/vmstorage-db-vmstorage-vmks-0`, `vmks/vmalertmanager-vmks-db-…-0`, `uptime-kuma/data` | Monitoring has to survive a NAS outage to report it. Long-term `vmstorage-vmks-long` stays on the NAS. |
-| 2 | `authelia/authelia`, `vaultwarden/data`, `sklad/state`, `sklad/know`, harbor `database`, `redis`, `jobservice` | harbor's registry (75 Gi) stays on the NAS, so harbor still needs the NAS for blobs. |
-| 3 | `comentario/data`, `umami/data-postgresql-0`, `slacktus/slacktus-db` | Low stakes. |
+## Caches
 
-Caches go to `local-path` instead: `vmselect-cachedir-…`, `data-harbor-trivy-0`.
+A cache that the app rebuilds when it is lost needs no replication: use `local-path`. Moving one needs no copy. Change
+the class in git, recreate the StatefulSet as in step 7, then delete the old claim and its pod; the StatefulSet creates
+an empty claim on the new class.
