@@ -20,9 +20,6 @@ spec:
     repoURL: https://github.com/Zebradil/myks-homelab
     targetRevision: main
   syncPolicy:
-    automated:
-      prune: true
-      selfHeal: false
     syncOptions:
       - CreateNamespace=true
       - FailOnSharedResource=true
