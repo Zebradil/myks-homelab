@@ -12,8 +12,7 @@ persistence:
   persistentVolumeClaim:
     registry:
       size: 75Gi
-    #! Metadata, cache and job logs live on replicated node disks; the registry's blobs and Trivy's
-    #! vulnerability DB (both re-downloadable) stay on the NAS default class.
+    #! Metadata, cache and job logs live on replicated node disks; the registry's blobs stay on the NAS.
     jobservice:
       jobLog:
         size: 1Gi
@@ -24,8 +23,10 @@ persistence:
     redis:
       size: 1Gi
       storageClass: piraeus-r2-v1
+    #! Trivy's vulnerability DB cache downloads again when lost, so node-local disk is enough.
     trivy:
       size: 5Gi
+      storageClass: local-path
 
 #! The initial password of Harbor admin. Change it from portal after launching Harbor
 harborAdminPassword: #@ sops("1", "harborAdminPassword")
