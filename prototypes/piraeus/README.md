@@ -45,6 +45,41 @@ linstor volume list            # sizes and allocation
 
 On a node, `drbdsetup status --verbose` runs inside the satellite pod (container `linstor-satellite`).
 
+## Alerts
+
+### drbdConnectionNotConnected
+
+A DRBD connection between two nodes of a resource is down. Each side reports its own end, so one broken link usually
+fires two alerts, one per node. The state in the alert says what the side is doing:
+
+- `Connecting`: the side is retrying. After a network drop or a node reboot this clears by itself once the peer listens
+  again.
+- `StandAlone`: the side gave up and never retries. It needs a manual reconnect. Its peer usually shows `Connecting`.
+
+See the resource from both ends, in the satellite pod of each node (`kubectl -n piraeus get pods -o wide`):
+
+```bash
+kubectl -n piraeus exec <satellite-pod> -- drbdadm status <resource>
+kubectl -n piraeus exec <satellite-pod> -- sh -c 'dmesg | grep <resource> | tail -n 30'
+```
+
+**StandAlone diskless client.** The `StandAlone` side shows `disk:Diskless client:yes`, and its log ends with
+`State change failed: Need access to UpToDate data`, then `error receiving P_STATE`, then `StandAlone`. The client lost
+both its connections in a row; on reconnecting, a peer reported the other replica `Outdated` for a moment, and the
+client refused that state, since it would have left it without UpToDate data. Check that the diskful replicas are
+`UpToDate` and connected to each other. A diskless client holds no data, so reconnecting it loses nothing. On the
+`StandAlone` node, reconnect only that peer:
+
+```bash
+kubectl -n piraeus exec <satellite-pod> -- drbdadm connect <resource>:<peer-node>
+```
+
+Without `:<peer-node>`, `drbdadm` also tries the peers that are still connected and fails with
+`Device has a net-config (use disconnect first)`.
+
+**Split-brain.** A log line `Split-Brain detected` means both diskful replicas took writes the other lacks. Reconnecting
+then discards one side's writes: decide which replica to keep before running anything.
+
 ## Moving a volume from the NAS
 
 Move a whole app or none of it: an app with one volume left on the NAS still fails with the NAS. Check each app before

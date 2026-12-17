@@ -69,6 +69,7 @@ spec:
           annotations:
             description: |
               DRBD Resource "{{ $labels.name }}" on "{{ $labels.node }}" is not connected to "{{ $labels.conn_name }}": {{ $labels.drbd_connection_state }}.
+            runbook_url: https://github.com/Zebradil/myks-homelab/blob/main/prototypes/piraeus/README.md#drbdconnectionnotconnected
           expr: drbd_connection_state{drbd_connection_state!="Connected"} > 0
           for: 1m
           labels:
