@@ -2,13 +2,13 @@ apiVersion: vendir.k14s.io/v1alpha1
 directories:
 - contents:
   - git:
-      ref: v3.8.1
+      ref: v3.8.2
       url: https://github.com/traefik/traefik
     includePaths:
     - contrib/grafana/traefik-kubernetes.json
     lazy: true
     newRootPath: contrib
     path: .
-  path: .myks/vendir-cache/git-traefik-v3.8.1-bd917cb6c54130cb/data
+  path: .myks/vendir-cache/git-traefik-v3.8.2-bd34f8a8a37f819c/data
 kind: Config
 minimumRequiredVersion: ""
