@@ -21,6 +21,11 @@ spec:
             drbd_device_state{drbd_device_state="Inconsistent"} == 1
             and on (job, instance, name, volume)
             min by (job, instance, name, volume) (delta(drbd_peerdevice_outofsync_bytes[5m])) >= 0
+        #@overlay/match by=overlay.subset({"alert": "drbdConnectionNotConnected"})
+        - annotations:
+            #@overlay/match missing_ok=True
+            runbook_url: >-
+              https://github.com/Zebradil/myks-homelab/blob/main/prototypes/piraeus/README.md#drbdconnectionnotconnected
 
 #@overlay/match by=overlay.subset({"kind": "PodMonitor", "metadata": {"name": "linstor-satellite"}})
 ---
