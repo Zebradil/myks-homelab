@@ -26,7 +26,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/secret: 3986e9b9e51d5cbc7f872a3cff22711ce2d23f0868e90620d2918b26e5afdfe5
+        checksum/secret: 985a1112884a4d3377d969fc54e0758ac882f3d0af1d4104839d67d6d2c0ab58
       labels:
         app: harbor
         app.kubernetes.io/component: database
