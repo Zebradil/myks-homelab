@@ -25,8 +25,8 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/configmap: 663acb52680f00e57312b59662c142a04d352517f2eac47faa7e4bd3f581583b
-        checksum/secret: 14cc1d61265138f6ec71f8a22e325aead8a583c940581539db55474b9c1028b1
+        checksum/configmap: e416ed3b375dc9813ae98ad57f6dc3b96f404b8fd284803bc0a37085b204d7b4
+        checksum/secret: 807ac937c004ba878742d7a86c2428b32ccf6dca7829e67c9ff90303eee8a9ed
       labels:
         app: harbor
         app.kubernetes.io/component: exporter
