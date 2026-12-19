@@ -247,6 +247,7 @@ It requires a dict with "Version" and "Hub".
 {{/*
 Gateway API CRD version to install for the effective Proxy version.
 Hub images use the embedded Proxy version resolved by traefik.proxyVersion.
+When the version for the default Proxy changes, review the Gateway provider default in traefik/vks/addon-config-definition.yaml and the Gateway API check in traefik/vks/README.md.
 */}}
 {{- define "traefik.gatewayAPIVersion" -}}
   {{- $version := include "traefik.proxyVersion" . -}}
@@ -614,6 +615,13 @@ A driver is what enables transparency logs, so this doubles as the feature switc
 {{- end -}}
 
 {{/*
+Return "true" when a value is set: not nil and not an empty string. 0 counts as set.
+*/}}
+{{- define "traefik.isSet" -}}
+{{- if and (ne . nil) (ne (toString .) "") -}}true{{- end -}}
+{{- end -}}
+
+{{/*
 Return a struct of all enabled ports (as yaml string)
 */}}
 {{- define "traefik.enabledPorts" }}
@@ -624,4 +632,22 @@ Return a struct of all enabled ports (as yaml string)
   {{- end }}
  {{- end }}
 {{- toYaml $ports }}
+{{- end -}}
+
+{{/* Plugin settings CLI args. Expects a dict: prefix, settings. */}}
+{{- define "traefik.pluginSettingsArgs" -}}
+  {{- with .settings }}
+    {{- with .envs }}
+          - "--{{ $.prefix }}.settings.envs={{ join "," . }}"
+    {{- end }}
+    {{- with .mounts }}
+          - "--{{ $.prefix }}.settings.mounts={{ join "," . }}"
+    {{- end }}
+    {{- if .useUnsafe }}
+          - "--{{ $.prefix }}.settings.useUnsafe=true"
+    {{- end }}
+    {{- if .fileMapping }}
+          - "--{{ $.prefix }}.settings.fileMapping=true"
+    {{- end }}
+  {{- end }}
 {{- end -}}
