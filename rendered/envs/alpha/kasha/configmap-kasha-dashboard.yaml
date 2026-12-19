@@ -2536,11 +2536,30 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "expr": "max by (instance) (kasha_pending_mirror_up{job=\"$job\", instance=~\"$instance\"})",
-                            "legendFormat": "{{instance}}"
+                            "legendFormat": "{{instance}} deferred"
                           },
                           "version": "v0"
                         },
                         "refId": "A"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (instance) (kasha_mirror_up_queued_generations{job=\"$job\", instance=~\"$instance\"})",
+                            "legendFormat": "{{instance}} queued"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "B"
                       }
                     }
                   ],
@@ -2548,10 +2567,10 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Local-origin generations not yet mirrored up. One that stays above zero means a push is incomplete on the box or the remote write failed: look for mirror-up deferred in the logs (KashaMirrorUpStuck fires after 1h).",
+              "description": "queued: generations the running mirror-up pass has not finished, the one uploading included; 0 between passes. deferred: generations the last pass could not mirror up. One that stays above zero means a push is incomplete on the box or the remote write failed: look for mirror-up deferred in the logs (KashaMirrorUpStuck fires after 1h).",
               "id": 30,
               "links": [],
-              "title": "Mirror-up pending",
+              "title": "Mirror-up queue",
               "vizConfig": {
                 "group": "timeseries",
                 "kind": "VizConfig",
@@ -2569,7 +2588,38 @@ data:
                       "min": 0,
                       "unit": "short"
                     },
-                    "overrides": []
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": ".*queued$"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "orange",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": ".*deferred$"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "red",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   },
                   "options": {
                     "legend": {
@@ -2606,8 +2656,8 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "sum by (instance, direction, source) (increase(kasha_nar_bytes_total{job=\"$job\", instance=~\"$instance\", direction=~\"down|up\"}[$__interval])) \u003e 0",
-                            "legendFormat": "{{instance}} {{direction}} {{source}}"
+                            "expr": "sum by (instance, source) (increase(kasha_nar_bytes_total{job=\"$job\", instance=~\"$instance\", direction=\"down\"}[$__interval])) \u003e 0",
+                            "legendFormat": "{{instance}} {{source}}"
                           },
                           "version": "v0"
                         },
@@ -2621,10 +2671,10 @@ data:
                   "transformations": []
                 }
               },
-              "description": "NAR bytes mirror-down fetched (by source: remote cache or KASHA_UPSTREAMS) and mirror-up sent, per interval. Counted when a transfer completes.",
+              "description": "NAR bytes mirror-down fetched, by source (remote cache or KASHA_UPSTREAMS), per interval. Counted when a transfer completes.",
               "id": 31,
               "links": [],
-              "title": "Mirror bytes",
+              "title": "Mirror-down bytes",
               "vizConfig": {
                 "group": "timeseries",
                 "kind": "VizConfig",
@@ -2651,7 +2701,7 @@ data:
                       {
                         "matcher": {
                           "id": "byRegexp",
-                          "options": ".*down remote$"
+                          "options": ".*remote$"
                         },
                         "properties": [
                           {
@@ -2666,28 +2716,13 @@ data:
                       {
                         "matcher": {
                           "id": "byRegexp",
-                          "options": ".*down upstream$"
+                          "options": ".*upstream$"
                         },
                         "properties": [
                           {
                             "id": "color",
                             "value": {
                               "fixedColor": "light-blue",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byRegexp",
-                          "options": ".*up\\s*$"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "orange",
                               "mode": "fixed"
                             }
                           }
@@ -6094,6 +6129,182 @@ data:
               }
             }
           },
+          "panel-62": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (instance) (kasha_pull_through_sources_down{job=\"$job\", instance=~\"$instance\"})",
+                            "legendFormat": "{{instance}}"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Pull-through sources whose last narinfo request failed (no answer, timeout or an error status other than 404). Lookups skip them and try one again every 30 s; each skip counts as a failed lookup. The logs name the source (source marked down, source answers again). ADR-0016.",
+              "id": 62,
+              "links": [],
+              "title": "Sources marked down",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "fixedColor": "red",
+                        "mode": "fixed"
+                      },
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "fillOpacity": 0,
+                        "lineInterpolation": "stepAfter",
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false
+                      },
+                      "decimals": 0,
+                      "min": 0,
+                      "unit": "short"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": ""
+              }
+            }
+          },
+          "panel-69": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (instance) (kasha_mirror_up_in_progress{job=\"$job\", instance=~\"$instance\"})",
+                            "legendFormat": "{{instance}}"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "When a mirror-up pass was uploading generations. A big local push, such as a CI run of every host, keeps it busy for long; check the queue and bytes beside it to tell slow from stuck.",
+              "id": 69,
+              "links": [],
+              "title": "Mirror-up in progress",
+              "vizConfig": {
+                "group": "state-timeline",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "thresholds"
+                      },
+                      "custom": {
+                        "fillOpacity": 80,
+                        "lineWidth": 0
+                      },
+                      "mappings": [
+                        {
+                          "options": {
+                            "0": {
+                              "index": 0,
+                              "text": "idle"
+                            },
+                            "1": {
+                              "index": 1,
+                              "text": "uploading"
+                            }
+                          },
+                          "type": "value"
+                        }
+                      ],
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "transparent",
+                            "value": null
+                          },
+                          {
+                            "color": "orange",
+                            "value": 1
+                          }
+                        ]
+                      },
+                      "unit": "short"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "alignValue": "left",
+                    "legend": {
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": false
+                    },
+                    "mergeValues": true,
+                    "rowHeight": 0.8,
+                    "showValue": "never",
+                    "tooltip": {
+                      "mode": "single",
+                      "sort": "none"
+                    }
+                  }
+                },
+                "version": ""
+              }
+            }
+          },
           "panel-7": {
             "kind": "Panel",
             "spec": {
@@ -6171,6 +6382,994 @@ data:
                     },
                     "textMode": "value",
                     "wideLayout": true
+                  }
+                },
+                "version": ""
+              }
+            }
+          },
+          "panel-70": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "time() - max by (instance) (kasha_mirror_up_last_pass_timestamp_seconds{job=\"$job\", instance=~\"$instance\"})",
+                            "legendFormat": "{{instance}}"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Since the last mirror-up pass ran to completion. Grows while a pass is uploading; a healthy idle box keeps it under KASHA_SYNC_INTERVAL plus a moment.",
+              "id": 70,
+              "links": [],
+              "title": "Time since the last mirror-up pass",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "fillOpacity": 0,
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false
+                      },
+                      "min": 0,
+                      "unit": "s"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": ""
+              }
+            }
+          },
+          "panel-71": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum by (instance) (increase(kasha_nar_bytes_total{job=\"$job\", instance=~\"$instance\", direction=\"up\"}[$__interval])) \u003e 0",
+                            "legendFormat": "{{instance}}"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {
+                    "interval": "5m"
+                  },
+                  "transformations": []
+                }
+              },
+              "description": "NAR bytes mirror-up sent to the remote cache, per interval. Counted when a transfer completes.",
+              "id": 71,
+              "links": [],
+              "title": "Mirror-up bytes",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "barAlignment": -1,
+                        "drawStyle": "bars",
+                        "fillOpacity": 70,
+                        "lineWidth": 0,
+                        "showPoints": "never",
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "normal"
+                        }
+                      },
+                      "min": 0,
+                      "unit": "bytes"
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": ".*"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "orange",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": ""
+              }
+            }
+          },
+          "panel-72": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum by (instance, result) (increase(kasha_mirror_up_paths_total{job=\"$job\", instance=~\"$instance\"}[$__interval])) \u003e 0",
+                            "legendFormat": "{{instance}} {{result}}"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {
+                    "interval": "5m"
+                  },
+                  "transformations": []
+                }
+              },
+              "description": "Closure paths mirror-up checked, per interval: uploaded, or present (the remote already had it).",
+              "id": 72,
+              "links": [],
+              "title": "Mirror-up paths",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "barAlignment": -1,
+                        "drawStyle": "bars",
+                        "fillOpacity": 70,
+                        "lineWidth": 0,
+                        "showPoints": "never",
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "normal"
+                        }
+                      },
+                      "decimals": 0,
+                      "min": 0,
+                      "unit": "short"
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": ".*uploaded$"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "orange",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": ".*present$"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "text",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": ""
+              }
+            }
+          },
+          "panel-73": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum by (instance, result) (increase(kasha_mirror_up_generations_total{job=\"$job\", instance=~\"$instance\"}[$__interval])) \u003e 0",
+                            "legendFormat": "{{instance}} {{result}}"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {
+                    "interval": "5m"
+                  },
+                  "transformations": []
+                }
+              },
+              "description": "Local-origin generations mirror-up tried, per interval: mirrored, or deferred (tried again next pass).",
+              "id": 73,
+              "links": [],
+              "title": "Mirror-up generations",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "barAlignment": -1,
+                        "drawStyle": "bars",
+                        "fillOpacity": 70,
+                        "lineWidth": 0,
+                        "showPoints": "never",
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "normal"
+                        }
+                      },
+                      "decimals": 0,
+                      "min": 0,
+                      "unit": "short"
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": ".*mirrored$"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "green",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": ".*deferred$"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "red",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": ""
+              }
+            }
+          },
+          "panel-74": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum by (instance, mode) (rate(node_cpu_seconds_total{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\", mode!=\"idle\"}[$__rate_interval])) / on (instance) group_left () count by (instance) (node_cpu_seconds_total{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\", mode=\"idle\"})",
+                            "legendFormat": "{{instance}} {{mode}}"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "CPU time by mode, as a share of the host's cores. iowait high while the box is busy means the disks, not the CPU, hold it back.",
+              "id": 74,
+              "links": [],
+              "title": "CPU",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "fillOpacity": 0,
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false
+                      },
+                      "max": 1,
+                      "min": 0,
+                      "unit": "percentunit"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": ""
+              }
+            }
+          },
+          "panel-75": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "node_load1{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\"}",
+                            "legendFormat": "{{instance}} 1m"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "node_load5{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\"}",
+                            "legendFormat": "{{instance}} 5m"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "B"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "node_load15{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\"}",
+                            "legendFormat": "{{instance}} 15m"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "C"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Runnable and uninterruptible tasks, averaged over 1, 5 and 15 minutes.",
+              "id": 75,
+              "links": [],
+              "title": "Load average",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "fillOpacity": 0,
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false
+                      },
+                      "min": 0,
+                      "unit": "short"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": ""
+              }
+            }
+          },
+          "panel-76": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "node_memory_MemTotal_bytes{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\"} - node_memory_MemAvailable_bytes{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\"}",
+                            "legendFormat": "{{instance}} used"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "node_memory_MemAvailable_bytes{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\"}",
+                            "legendFormat": "{{instance}} available"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "B"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "node_memory_SwapTotal_bytes{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\"} - node_memory_SwapFree_bytes{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\"}",
+                            "legendFormat": "{{instance}} swap used"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "C"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "used: MemTotal minus MemAvailable. available: what the kernel can hand out without swapping, page cache included. swap used: SwapTotal minus SwapFree.",
+              "id": 76,
+              "links": [],
+              "title": "Memory",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "fillOpacity": 0,
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false
+                      },
+                      "min": 0,
+                      "unit": "bytes"
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": ".*used$"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "orange",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": ".*available$"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "green",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": ".*swap used$"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "red",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": ""
+              }
+            }
+          },
+          "panel-77": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "rate(node_network_receive_bytes_total{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\", device!=\"lo\"}[$__rate_interval])",
+                            "legendFormat": "{{instance}} {{device}} rx"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "rate(node_network_transmit_bytes_total{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\", device!=\"lo\"}[$__rate_interval])",
+                            "legendFormat": "{{instance}} {{device}} tx"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "B"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Bytes per second by interface, received above the axis and sent below. Loopback left out.",
+              "id": 77,
+              "links": [],
+              "title": "Network",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "custom": {
+                        "fillOpacity": 0,
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false
+                      },
+                      "unit": "Bps"
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": ".* tx$"
+                        },
+                        "properties": [
+                          {
+                            "id": "custom.transform",
+                            "value": "negative-Y"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": ""
+              }
+            }
+          },
+          "panel-78": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "rate(node_disk_read_bytes_total{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\", device!~\"loop.*|ram.*|zram.*|sr.*|fd.*\"}[$__rate_interval])",
+                            "legendFormat": "{{instance}} {{device}} read"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "rate(node_disk_written_bytes_total{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\", device!~\"loop.*|ram.*|zram.*|sr.*|fd.*\"}[$__rate_interval])",
+                            "legendFormat": "{{instance}} {{device}} write"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "B"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Bytes per second by block device, read above the axis and written below.",
+              "id": 78,
+              "links": [],
+              "title": "Disk throughput",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "custom": {
+                        "fillOpacity": 0,
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false
+                      },
+                      "unit": "Bps"
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": ".* write$"
+                        },
+                        "properties": [
+                          {
+                            "id": "custom.transform",
+                            "value": "negative-Y"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": ""
+              }
+            }
+          },
+          "panel-79": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "rate(node_disk_io_time_seconds_total{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\", device!~\"loop.*|ram.*|zram.*|sr.*|fd.*\"}[$__rate_interval])",
+                            "legendFormat": "{{instance}} {{device}}"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Share of time each block device had I/O in flight. Near 100 % the device is saturated, whatever its throughput.",
+              "id": 79,
+              "links": [],
+              "title": "Disk busy",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "fillOpacity": 0,
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false
+                      },
+                      "max": 1,
+                      "min": 0,
+                      "unit": "percentunit"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
                   }
                 },
                 "version": ""
@@ -6865,6 +8064,19 @@ data:
                                       "x": 0,
                                       "y": 24
                                     }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "panel-62"
+                                      },
+                                      "height": 8,
+                                      "width": 12,
+                                      "x": 12,
+                                      "y": 24
+                                    }
                                   }
                                 ]
                               }
@@ -6893,98 +8105,193 @@ data:
                               }
                             },
                             "layout": {
-                              "kind": "GridLayout",
+                              "kind": "RowsLayout",
                               "spec": {
-                                "items": [
+                                "rows": [
                                   {
-                                    "kind": "GridLayoutItem",
+                                    "kind": "RowsLayoutRow",
                                     "spec": {
-                                      "element": {
-                                        "kind": "ElementReference",
-                                        "name": "panel-25"
+                                      "collapse": false,
+                                      "hideHeader": false,
+                                      "layout": {
+                                        "kind": "GridLayout",
+                                        "spec": {
+                                          "items": [
+                                            {
+                                              "kind": "GridLayoutItem",
+                                              "spec": {
+                                                "element": {
+                                                  "kind": "ElementReference",
+                                                  "name": "panel-25"
+                                                },
+                                                "height": 8,
+                                                "width": 12,
+                                                "x": 0,
+                                                "y": 0
+                                              }
+                                            },
+                                            {
+                                              "kind": "GridLayoutItem",
+                                              "spec": {
+                                                "element": {
+                                                  "kind": "ElementReference",
+                                                  "name": "panel-26"
+                                                },
+                                                "height": 8,
+                                                "width": 12,
+                                                "x": 12,
+                                                "y": 0
+                                              }
+                                            },
+                                            {
+                                              "kind": "GridLayoutItem",
+                                              "spec": {
+                                                "element": {
+                                                  "kind": "ElementReference",
+                                                  "name": "panel-27"
+                                                },
+                                                "height": 8,
+                                                "width": 12,
+                                                "x": 0,
+                                                "y": 8
+                                              }
+                                            },
+                                            {
+                                              "kind": "GridLayoutItem",
+                                              "spec": {
+                                                "element": {
+                                                  "kind": "ElementReference",
+                                                  "name": "panel-28"
+                                                },
+                                                "height": 8,
+                                                "width": 12,
+                                                "x": 12,
+                                                "y": 8
+                                              }
+                                            },
+                                            {
+                                              "kind": "GridLayoutItem",
+                                              "spec": {
+                                                "element": {
+                                                  "kind": "ElementReference",
+                                                  "name": "panel-29"
+                                                },
+                                                "height": 8,
+                                                "width": 24,
+                                                "x": 0,
+                                                "y": 16
+                                              }
+                                            },
+                                            {
+                                              "kind": "GridLayoutItem",
+                                              "spec": {
+                                                "element": {
+                                                  "kind": "ElementReference",
+                                                  "name": "panel-31"
+                                                },
+                                                "height": 8,
+                                                "width": 24,
+                                                "x": 0,
+                                                "y": 24
+                                              }
+                                            }
+                                          ]
+                                        }
                                       },
-                                      "height": 8,
-                                      "width": 12,
-                                      "x": 0,
-                                      "y": 0
+                                      "title": "Mirror-down"
                                     }
                                   },
                                   {
-                                    "kind": "GridLayoutItem",
+                                    "kind": "RowsLayoutRow",
                                     "spec": {
-                                      "element": {
-                                        "kind": "ElementReference",
-                                        "name": "panel-26"
+                                      "collapse": false,
+                                      "hideHeader": false,
+                                      "layout": {
+                                        "kind": "GridLayout",
+                                        "spec": {
+                                          "items": [
+                                            {
+                                              "kind": "GridLayoutItem",
+                                              "spec": {
+                                                "element": {
+                                                  "kind": "ElementReference",
+                                                  "name": "panel-69"
+                                                },
+                                                "height": 8,
+                                                "width": 12,
+                                                "x": 0,
+                                                "y": 0
+                                              }
+                                            },
+                                            {
+                                              "kind": "GridLayoutItem",
+                                              "spec": {
+                                                "element": {
+                                                  "kind": "ElementReference",
+                                                  "name": "panel-70"
+                                                },
+                                                "height": 8,
+                                                "width": 12,
+                                                "x": 12,
+                                                "y": 0
+                                              }
+                                            },
+                                            {
+                                              "kind": "GridLayoutItem",
+                                              "spec": {
+                                                "element": {
+                                                  "kind": "ElementReference",
+                                                  "name": "panel-30"
+                                                },
+                                                "height": 8,
+                                                "width": 12,
+                                                "x": 0,
+                                                "y": 8
+                                              }
+                                            },
+                                            {
+                                              "kind": "GridLayoutItem",
+                                              "spec": {
+                                                "element": {
+                                                  "kind": "ElementReference",
+                                                  "name": "panel-71"
+                                                },
+                                                "height": 8,
+                                                "width": 12,
+                                                "x": 12,
+                                                "y": 8
+                                              }
+                                            },
+                                            {
+                                              "kind": "GridLayoutItem",
+                                              "spec": {
+                                                "element": {
+                                                  "kind": "ElementReference",
+                                                  "name": "panel-72"
+                                                },
+                                                "height": 8,
+                                                "width": 12,
+                                                "x": 0,
+                                                "y": 16
+                                              }
+                                            },
+                                            {
+                                              "kind": "GridLayoutItem",
+                                              "spec": {
+                                                "element": {
+                                                  "kind": "ElementReference",
+                                                  "name": "panel-73"
+                                                },
+                                                "height": 8,
+                                                "width": 12,
+                                                "x": 12,
+                                                "y": 16
+                                              }
+                                            }
+                                          ]
+                                        }
                                       },
-                                      "height": 8,
-                                      "width": 12,
-                                      "x": 12,
-                                      "y": 0
-                                    }
-                                  },
-                                  {
-                                    "kind": "GridLayoutItem",
-                                    "spec": {
-                                      "element": {
-                                        "kind": "ElementReference",
-                                        "name": "panel-27"
-                                      },
-                                      "height": 8,
-                                      "width": 12,
-                                      "x": 0,
-                                      "y": 8
-                                    }
-                                  },
-                                  {
-                                    "kind": "GridLayoutItem",
-                                    "spec": {
-                                      "element": {
-                                        "kind": "ElementReference",
-                                        "name": "panel-28"
-                                      },
-                                      "height": 8,
-                                      "width": 12,
-                                      "x": 12,
-                                      "y": 8
-                                    }
-                                  },
-                                  {
-                                    "kind": "GridLayoutItem",
-                                    "spec": {
-                                      "element": {
-                                        "kind": "ElementReference",
-                                        "name": "panel-29"
-                                      },
-                                      "height": 8,
-                                      "width": 24,
-                                      "x": 0,
-                                      "y": 16
-                                    }
-                                  },
-                                  {
-                                    "kind": "GridLayoutItem",
-                                    "spec": {
-                                      "element": {
-                                        "kind": "ElementReference",
-                                        "name": "panel-30"
-                                      },
-                                      "height": 8,
-                                      "width": 12,
-                                      "x": 0,
-                                      "y": 24
-                                    }
-                                  },
-                                  {
-                                    "kind": "GridLayoutItem",
-                                    "spec": {
-                                      "element": {
-                                        "kind": "ElementReference",
-                                        "name": "panel-31"
-                                      },
-                                      "height": 8,
-                                      "width": 12,
-                                      "x": 12,
-                                      "y": 24
+                                      "title": "Mirror-up"
                                     }
                                   }
                                 ]
@@ -7395,6 +8702,114 @@ data:
                             },
                             "title": "Storage"
                           }
+                        },
+                        {
+                          "kind": "TabsLayoutTab",
+                          "spec": {
+                            "conditionalRendering": {
+                              "kind": "ConditionalRenderingGroup",
+                              "spec": {
+                                "condition": "and",
+                                "items": [
+                                  {
+                                    "kind": "ConditionalRenderingVariable",
+                                    "spec": {
+                                      "operator": "matches",
+                                      "value": ".+",
+                                      "variable": "has_node"
+                                    }
+                                  }
+                                ],
+                                "visibility": "show"
+                              }
+                            },
+                            "layout": {
+                              "kind": "GridLayout",
+                              "spec": {
+                                "items": [
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "panel-74"
+                                      },
+                                      "height": 8,
+                                      "width": 12,
+                                      "x": 0,
+                                      "y": 0
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "panel-75"
+                                      },
+                                      "height": 8,
+                                      "width": 12,
+                                      "x": 12,
+                                      "y": 0
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "panel-76"
+                                      },
+                                      "height": 8,
+                                      "width": 12,
+                                      "x": 0,
+                                      "y": 8
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "panel-77"
+                                      },
+                                      "height": 8,
+                                      "width": 12,
+                                      "x": 12,
+                                      "y": 8
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "panel-78"
+                                      },
+                                      "height": 8,
+                                      "width": 12,
+                                      "x": 0,
+                                      "y": 16
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "panel-79"
+                                      },
+                                      "height": 8,
+                                      "width": 12,
+                                      "x": 12,
+                                      "y": 16
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "title": "Host"
+                          }
                         }
                       ]
                     }
@@ -7532,6 +8947,71 @@ data:
             "kind": "QueryVariable",
             "spec": {
               "allValue": ".*",
+              "allowCustomValue": false,
+              "current": {
+                "text": "All",
+                "value": "$__all"
+              },
+              "hide": "dontHide",
+              "includeAll": true,
+              "label": "Node job",
+              "multi": true,
+              "name": "node_job",
+              "options": [],
+              "query": {
+                "datasource": {
+                  "name": "${datasource}"
+                },
+                "group": "prometheus",
+                "kind": "DataQuery",
+                "spec": {
+                  "query": "label_values(node_scrape_collector_success, job)",
+                  "refId": "node_job"
+                },
+                "version": "v0"
+              },
+              "refresh": "onTimeRangeChanged",
+              "regex": "",
+              "skipUrlSync": false,
+              "sort": "alphabeticalAsc"
+            }
+          },
+          {
+            "kind": "QueryVariable",
+            "spec": {
+              "allowCustomValue": false,
+              "current": {
+                "text": "All",
+                "value": "$__all"
+              },
+              "hide": "hideVariable",
+              "includeAll": true,
+              "label": "host",
+              "multi": true,
+              "name": "host",
+              "options": [],
+              "query": {
+                "datasource": {
+                  "name": "${datasource}"
+                },
+                "group": "prometheus",
+                "kind": "DataQuery",
+                "spec": {
+                  "query": "label_values(kasha_objects{job=\"$job\", instance=~\"$instance\"}, instance)",
+                  "refId": "host"
+                },
+                "version": "v0"
+              },
+              "refresh": "onTimeRangeChanged",
+              "regex": "/^(.+?)(?::\\d+)?$/",
+              "skipUrlSync": true,
+              "sort": "alphabeticalAsc"
+            }
+          },
+          {
+            "kind": "QueryVariable",
+            "spec": {
+              "allValue": ".*",
               "allowCustomValue": true,
               "current": {
                 "text": "All",
@@ -7614,7 +9094,7 @@ data:
                 "group": "prometheus",
                 "kind": "DataQuery",
                 "spec": {
-                  "query": "label_values(kasha_flake_last_sync_timestamp_seconds{job=\"$job\", instance=~\"$instance\"}, job)",
+                  "query": "label_values({__name__=~\"kasha_flake_last_sync_timestamp_seconds|kasha_mirror_up_in_progress\", job=\"$job\", instance=~\"$instance\"}, job)",
                   "refId": "has_remote"
                 },
                 "version": "v0"
@@ -7712,6 +9192,38 @@ data:
                 "spec": {
                   "query": "label_values(kasha_nar_compression_bytes{job=\"$job\", instance=~\"$instance\"}, job)",
                   "refId": "has_encoding"
+                },
+                "version": "v0"
+              },
+              "refresh": "onTimeRangeChanged",
+              "regex": "",
+              "skipUrlSync": true,
+              "sort": "disabled"
+            }
+          },
+          {
+            "kind": "QueryVariable",
+            "spec": {
+              "allowCustomValue": false,
+              "current": {
+                "text": "",
+                "value": ""
+              },
+              "hide": "hideVariable",
+              "includeAll": false,
+              "label": "has_node",
+              "multi": false,
+              "name": "has_node",
+              "options": [],
+              "query": {
+                "datasource": {
+                  "name": "${datasource}"
+                },
+                "group": "prometheus",
+                "kind": "DataQuery",
+                "spec": {
+                  "query": "label_values(node_scrape_collector_success{job=~\"$node_job\", instance=~\"(?:$host)(?::[0-9]+)?\"}, job)",
+                  "refId": "has_node"
                 },
                 "version": "v0"
               },

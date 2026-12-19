@@ -1,0 +1,12 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: ea6048d61d2fe4342514f6b2b2edad8eaca2515f0ba630fe7e1060c2cb4fe39b
+    git:
+      commitTitle: 'chore(main): release 0.24.4 (#219)...'
+      sha: 869ea5a7b0d1c4adc183226a8d34e8acceaab026
+      tags:
+      - v0.24.4
+    path: .
+  path: .myks/vendir-cache/git-kasha-v0.24.4-6ed83abb1825f7e4/data
+kind: LockConfig
