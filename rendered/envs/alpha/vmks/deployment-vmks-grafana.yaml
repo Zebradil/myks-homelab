@@ -20,7 +20,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 71cded109b9ec19361e37ad020c1d7d0fb54e72b5b0f46fefa80f25ef70555e3
+        checksum/config: 7f389fd7fbecfb9bafd506be97e7a1658a84accb013d1bb5b4a4ff6fd9056501
         checksum/sc-dashboard-provider-config: 89ec8c9c059a6a61286174130a15d183be69b7a486acc8437afbaf5d790a0ddd
         checksum/secret: b7114fe0b16942f53bb118c0b1f6c9558595442b5767442c9d0f04081f43c34d
         kubectl.kubernetes.io/default-container: grafana

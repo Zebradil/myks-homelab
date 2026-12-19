@@ -20,6 +20,9 @@ grafana:
       check_for_updates: false
       feedback_links_enabled: false
       reporting_enabled: false
+    #! Grafana builds absolute links (alert notifications, Explore and MCP deeplinks) from this.
+    server:
+      root_url: https://grafana.lan.zebradil.dev
   sidecar:
     resources: #@ res("10m", "96Mi", "192Mi")
     dashboards:

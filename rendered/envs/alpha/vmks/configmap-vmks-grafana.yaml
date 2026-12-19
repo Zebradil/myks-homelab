@@ -16,6 +16,7 @@ data:
     preinstall_auto_update = false
     [server]
     domain = ''
+    root_url = https://grafana.lan.zebradil.dev
     [unified_storage]
     index_path = /var/lib/grafana-search/bleve
   plugins: victoriametrics-metrics-datasource,victoriametrics-logs-datasource
