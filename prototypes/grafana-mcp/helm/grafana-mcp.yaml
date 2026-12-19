@@ -1,0 +1,50 @@
+#@ load("@ytt:data", "data")
+#@ load("util.star", res="resources")
+
+#@ d = data.values
+#@ name = d.myks.context.app
+#@ t = d.environment.traefik
+---
+grafana:
+  url: http://vmks-grafana.vmks.svc.cluster.local.
+  apiKeySecret:
+    name: #@ name
+    key: grafana-token
+serverAuth:
+  tokenSecret:
+    name: #@ name
+    key: server-token
+#! Viewer service account plus no write tools: the model can read and query, never change Grafana.
+disableWrite: true
+#! Categories for backends this Grafana does not have; their tools would only fill the model's context.
+disabledCategories:
+  - agento11y
+  - asserts
+  - azuremonitor
+  - cloudlogging
+  - cloudwatch
+  - dbo11y
+  - elasticsearch
+  - errortracking
+  - graphite
+  - incident
+  - influxdb
+  - loki
+  - oncall
+  - provisioning
+  - pyroscope
+  - quickwit
+  - rendering
+  - sql
+  - tempo
+  - xray
+allowedHosts:
+  #@yaml/text-templated-strings
+  extra:
+    #@ for host in t.hosts.lan + t.hosts.vpn:
+    - (@= name @).(@= host @)
+    #@ end
+#! The image entrypoint selects SSE; a later flag wins, and only streamable-http passes per-request headers.
+extraArgs:
+  - --transport=streamable-http
+resources: #@ res("10m", "64Mi", "256Mi")

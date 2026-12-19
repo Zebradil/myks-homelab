@@ -41,6 +41,7 @@ environment:
       name: echo
     - proto: blank
       name: fluidd
+    - proto: grafana-mcp
     - proto: harbor
     - proto: webapp
       name: httpbingo

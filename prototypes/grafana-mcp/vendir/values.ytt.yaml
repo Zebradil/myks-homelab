@@ -1,0 +1,8 @@
+#@data/values
+---
+prototype:
+  sources:
+    grafana-mcp:
+      helmChart:
+        url: oci://ghcr.io/grafana-community/helm-charts
+        version: 0.47.0

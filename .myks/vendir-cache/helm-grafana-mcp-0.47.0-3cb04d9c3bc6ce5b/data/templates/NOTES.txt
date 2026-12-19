@@ -1,0 +1,30 @@
+{{- $secretName := include "grafana-mcp.fullname" . -}}
+{{- $secretKey := "server-token" -}}
+{{- if .Values.serverAuth.tokenSecret.name -}}
+  {{- $secretName = .Values.serverAuth.tokenSecret.name -}}
+  {{- $secretKey = .Values.serverAuth.tokenSecret.key -}}
+{{- end }}
+{{- if include "grafana-mcp.serverAuthEnabled" . }}
+The MCP HTTP endpoint is protected by a bearer token. Clients must send "Authorization: Bearer <token>".
+
+To read the token:
+
+  kubectl get secret --namespace {{ include "grafana-mcp.namespace" . }} {{ $secretName }} -o jsonpath="{.data.{{ $secretKey }}}" | base64 --decode ; echo
+{{- if not .Values.serverAuth.tokenSecret.name }}
+
+To disable authentication, set `serverAuth.token: null`.
+{{- end }}
+{{- else }}
+{{- if hasKey .Values.serverAuth "token" }}
+WARNING: The MCP HTTP endpoint is not protected by a bearer token, because the Authorization header is forwarded to Grafana (GRAFANA_FORWARD_HEADERS).
+{{- else }}
+WARNING: The MCP HTTP endpoint is not protected by authentication (serverAuth.token is null).
+{{- end }}
+{{- end }}
+{{- if .Values.networkPolicy.enabled }}
+
+A NetworkPolicy now restricts traffic to the MCP server. It is only enforced by network plugins that support NetworkPolicy.
+{{- if not .Values.networkPolicy.ingress.allowExternal }}
+Only pods labelled "{{ include "grafana-mcp.clientLabel" . }}: true" and the sources in networkPolicy.ingress can connect.
+{{- end }}
+{{- end }}
