@@ -1,0 +1,10 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: 5cc01379c859626f1a7410228c0ed43b69765232335c9b06e1587f7a9e22b749
+    helmChart:
+      appVersion: 2.10.0
+      version: 0.47.0
+    path: .
+  path: .myks/vendir-cache/helm-grafana-mcp-0.47.0-3cb04d9c3bc6ce5b/data
+kind: LockConfig

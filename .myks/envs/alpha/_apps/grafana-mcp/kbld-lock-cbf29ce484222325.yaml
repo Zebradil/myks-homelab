@@ -1,0 +1,7 @@
+apiVersion: kbld.k14s.io/v1alpha1
+kind: Config
+minimumRequiredVersion: 0.49.2
+overrides:
+- image: docker.io/grafana/mcp-grafana:2.10.0
+  newImage: index.docker.io/grafana/mcp-grafana@sha256:9386f8f1779b6bdbe25e50b54754348bbea39f1e37894f4e1601c18e2cef983d
+  preresolved: true

@@ -1,0 +1,12 @@
+apiVersion: vendir.k14s.io/v1alpha1
+kind: Config
+directories:
+- path: charts/grafana-mcp
+  contents:
+  - path: .
+    lazy: true
+    helmChart:
+      name: grafana-mcp
+      version: 0.47.0
+      repository:
+        url: oci://ghcr.io/grafana-community/helm-charts
