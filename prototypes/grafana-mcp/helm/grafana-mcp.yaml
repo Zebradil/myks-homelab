@@ -47,4 +47,6 @@ allowedHosts:
 #! The image entrypoint selects SSE; a later flag wins, and only streamable-http passes per-request headers.
 extraArgs:
   - --transport=streamable-http
+  #! Reports to Grafana Labs are on by default, and restrict-egress would block each one anyway.
+  - --usage-stats=disabled
 resources: #@ res("10m", "64Mi", "256Mi")
