@@ -7,5 +7,5 @@ metadata:
   namespace: arc-homelab
 spec:
   hard:
-    limits.memory: 500Gi
+    limits.memory: 515200Mi
     pods: "50"

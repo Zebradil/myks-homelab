@@ -42,6 +42,9 @@ template:
         type: RuntimeDefault
       #! Gives the runner group read access to the mounted key.
       fsGroup: 1001
+    #! job-meter reads the runner container's cgroup through /proc/<pid>/root.
+    #! Job processes can see and signal it, accepted for these allowlisted repositories.
+    shareProcessNamespace: true
     volumes:
       - name: nixci
         secret:
@@ -52,6 +55,19 @@ template:
         secret:
           secretName: #@ a._.buildkitSecretName
           defaultMode: 0440
+    initContainers:
+      #! Native sidecar: outlives an OOM kill of the runner, and on the SIGTERM that
+      #! follows the runner's exit it leaves the job's usage record in its
+      #! termination message, which runner-sizer joins with the job key.
+      - name: job-meter
+        restartPolicy: Always
+        image: #@ a.runner.image
+        command: [job-meter]
+        resources: #@ res("10m", "{}Mi".format(a._.jobMeterMemoryMi), "{}Mi".format(a._.jobMeterMemoryLimitMi))
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
     containers:
       - name: runner
         #! Jobs mostly evaluate and wait on daddy; heavy builds run there.
@@ -60,9 +76,7 @@ template:
           allowPrivilegeEscalation: false
           capabilities:
             drop: [ALL]
-        #! Built and published by znix (modules/flake/homelab-runner.nix) with a commit-time version tag; Renovate bumps it.
-        #! renovate: datasource=docker
-        image: ghcr.io/zebradil/homelab-runner:2026.12.04.155240
+        image: #@ a.runner.image
         command: [/bin/run.sh]
         env:
           #! Untrusted store user on daddy: jobs build there but cannot add unsigned paths.

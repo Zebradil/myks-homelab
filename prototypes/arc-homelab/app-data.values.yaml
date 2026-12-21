@@ -16,6 +16,10 @@ application:
   runnerLabel: homelab
   maxRunners: 50
   runner:
+    #! Built and published by znix (modules/flake/homelab-runner.nix) with a
+    #! commit-time version tag; Renovate bumps it. The job-meter sidecar runs it too.
+    #! renovate: datasource=docker
+    image: ghcr.io/zebradil/homelab-runner:2026.12.21.141403
     cpu: '1'
     memoryGi: 3
     memoryLimitGi: 6
@@ -24,6 +28,12 @@ application:
       #! check`): about 6 GiB with eight hosts, growing with each one added.
       - repo: znix
         memoryLimitGi: 10
+  #! Shadow sizing controller of the job-sized-runners project, built by znix
+  #! next to the runner image: watches the runner pods and writes per-job usage
+  #! records (ci_job_*) to VictoriaMetrics, never resizes anything.
+  runnerSizer:
+    #! renovate: datasource=docker
+    image: ghcr.io/zebradil/runner-sizer:2026.12.21.141403
   daddyAddress: 192.168.0.101
   daddyHostKey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIunTmGGD83WKotySV3vBD5aD/luU8p1sYCu8UxlyvwK
 argocd:
