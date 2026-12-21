@@ -8,12 +8,12 @@ overrides:
 - image: ghcr.io/dexidp/dex:v2.46.1
   newImage: oci.zebradil.dev/ghcr.io-cache/dexidp/dex@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab
   preresolved: true
-- image: ghcr.io/oliver006/redis_exporter:v1.99.0
-  newImage: oci.zebradil.dev/ghcr.io-cache/oliver006/redis_exporter@sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad
+- image: ghcr.io/oliver006/redis_exporter:v1.100.0
+  newImage: oci.zebradil.dev/ghcr.io-cache/oliver006/redis_exporter@sha256:726d1dfe7f19aba7118541081a4991e367f6e6fda012756ab3cea3a3a9852ea9
   preresolved: true
-- image: quay.io/argoproj/argocd:v3.6.3
-  newImage: oci.zebradil.dev/quay.io-cache/argoproj/argocd@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d
+- image: quay.io/argoproj/argocd:v3.6.6
+  newImage: oci.zebradil.dev/quay.io-cache/argoproj/argocd@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
   preresolved: true
 - image: registry.access.redhat.com/ubi8
-  newImage: oci.zebradil.dev/registry.access.redhat.com-cache/ubi8@sha256:27bbeae0316ffa318f3ec15ce24a199127d8d02bb208bb09f15f3fbba9bd6ed2
+  newImage: oci.zebradil.dev/registry.access.redhat.com-cache/ubi8@sha256:18296ca0cb3ce9fc52948d882914b0023bc932f5d723d09bec57cee22fbddb18
   preresolved: true
