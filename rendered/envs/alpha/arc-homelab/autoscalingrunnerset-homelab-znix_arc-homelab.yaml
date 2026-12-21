@@ -6,7 +6,7 @@ metadata:
     actions.github.com/cleanup-manager-role-binding: homelab-znix-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-znix-gha-rs-manager
     actions.github.com/cleanup-no-permission-service-account-name: homelab-znix-gha-rs-no-permission
-    actions.github.com/values-hash: 6c960bb168f224399e7c315fcdec8c5a0b56306719affa92d591b3a5496d9f6
+    actions.github.com/values-hash: 460c1feffed8030b7f7f844aa10ba31edac310424442d532081475b09c5c514
   labels:
     actions.github.com/scale-set-name: homelab-znix
     actions.github.com/scale-set-namespace: arc-homelab
@@ -42,6 +42,13 @@ spec:
     - homelab
   template:
     spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       automountServiceAccountToken: false
       containers:
         - command:
