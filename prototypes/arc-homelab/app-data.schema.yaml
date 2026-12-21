@@ -15,6 +15,8 @@ application:
   #! Resources of every runner pod; the quota allows maxRunners of them.
   runner:
     #@schema/validation min_len=1
+    image: ''
+    #@schema/validation min_len=1
     cpu: ''
     #@schema/validation min=1
     memoryGi: 0
@@ -26,6 +28,9 @@ application:
       - repo: ''
         #@schema/validation min=1
         memoryLimitGi: 0
+  runnerSizer:
+    #@schema/validation min_len=1
+    image: ''
   #! daddy: Nix builds as `nixci` (SSH), the kasha box (HTTPS) and BuildKit (mTLS).
   #@schema/validation min_len=1
   daddyAddress: ''
@@ -42,3 +47,7 @@ application:
     nixciSecretName: nixci-ssh-key
     buildkitSecretName: buildkit-client-tls
     buildkitPort: 1234
+    #! job-meter sidecar of every runner pod; the quota adds its limit per pod.
+    jobMeterMemoryMi: 32
+    jobMeterMemoryLimitMi: 64
+    runnerSizerName: runner-sizer

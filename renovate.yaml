@@ -63,10 +63,11 @@ packageRules:
     matchCurrentValue: /^latest$/
     rangeStrategy: pin
   - description: >-
-      The homelab runner image changes with almost every znix lock bump; one digest update a week is enough to keep
-      the runner within GitHub's support window.
+      The homelab runner and runner-sizer images, both published by znix, change with almost every znix lock bump;
+      one update a week is enough to keep the runner within GitHub's support window.
     matchPackageNames:
       - ghcr.io/zebradil/homelab-runner
+      - ghcr.io/zebradil/runner-sizer
     schedule:
       - '* 0-5 * * 1'
 ignorePaths:

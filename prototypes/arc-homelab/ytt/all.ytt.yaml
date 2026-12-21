@@ -1,6 +1,7 @@
 #@ load("@ytt:data", "data")
 #@ load("/secrets.star", "sops")
 #@ load("@ytt:assert", "assert")
+#@ load("util.star", res="resources")
 
 #@ dv = data.values
 #@ a = dv.application
@@ -103,9 +104,85 @@ metadata:
 spec:
   hard:
     pods: #@ str(a.maxRunners)
-    #! The quota counts limits; sized by the largest one, so maxRunners pods of
-    #! any one repository fit.
-    limits.memory: #@ "{}Gi".format(a.maxRunners * max_memory_limit_gi)
+    #! The quota counts limits; sized by the largest one plus the job-meter
+    #! sidecar, so maxRunners pods of any one repository fit.
+    limits.memory: #@ "{}Mi".format(a.maxRunners * (max_memory_limit_gi * 1024 + a._.jobMeterMemoryLimitMi))
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: #@ a._.runnerSizerName
+  namespace: #@ a._.controllerNamespace
+---
+#! Read-only: in shadow mode runner-sizer only watches the runner pods and their
+#! EphemeralRunners for the job key, the OOM verdict and job-meter's record.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: #@ a._.runnerSizerName
+  namespace: #@ dv.myks.context.app
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+  - apiGroups: [actions.github.com]
+    resources: [ephemeralrunners]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: #@ a._.runnerSizerName
+  namespace: #@ dv.myks.context.app
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: #@ a._.runnerSizerName
+subjects:
+  - kind: ServiceAccount
+    name: #@ a._.runnerSizerName
+    namespace: #@ a._.controllerNamespace
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: #@ a._.runnerSizerName
+  namespace: #@ a._.controllerNamespace
+spec:
+  replicas: 1
+  #! Two overlapping watchers would write every record twice.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: #@ a._.runnerSizerName
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: #@ a._.runnerSizerName
+    spec:
+      serviceAccountName: #@ a._.runnerSizerName
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: #@ a._.runnerSizerName
+          image: #@ a.runnerSizer.image
+          env:
+            - name: RUNNER_SIZER_NAMESPACE
+              value: #@ dv.myks.context.app
+            #! Through vmagent, so its keep regex also copies ci_job_* to vmks-long, where the history query reads.
+            - name: RUNNER_SIZER_IMPORT_URL
+              value: http://vmagent-vmks.vmks.svc:8429/api/v1/import/prometheus
+          resources: #@ res("10m", "32Mi", "128Mi")
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
 ---
 #! Below every homelab service (priority 0): runners are evicted first under
 #! pressure and never evict anything themselves.
