@@ -24,6 +24,14 @@ spec:
               value: arc-homelab
             - name: RUNNER_SIZER_IMPORT_URL
               value: http://vmagent-vmks.vmks.svc:8429/api/v1/import/prometheus
+            - name: RUNNER_SIZER_DEFAULT_MEMORY_LIMIT
+              value: 6Gi
+            - name: RUNNER_SIZER_DEFAULT_MEMORY_REQUEST
+              value: 3Gi
+            - name: RUNNER_SIZER_DEFAULT_CPU
+              value: "1"
+            - name: RUNNER_SIZER_DEFAULT_MEMORY_LIMIT_BY_REPO
+              value: Zebradil/znix=10Gi
           image: oci.zebradil.dev/ghcr.io-cache/zebradil/runner-sizer@sha256:61d4be9869c03aebdef90090e6f877a2a6f5a3cbf610a39cfa5f2f2e2e886345
           name: runner-sizer
           resources:

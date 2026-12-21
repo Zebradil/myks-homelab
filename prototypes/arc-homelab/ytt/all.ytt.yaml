@@ -177,6 +177,16 @@ spec:
             #! Through vmagent, so its keep regex also copies ci_job_* to vmks-long, where the history query reads.
             - name: RUNNER_SIZER_IMPORT_URL
               value: http://vmagent-vmks.vmks.svc:8429/api/v1/import/prometheus
+            #! Size of a job without history. Taken from the runner pod's size, which
+            #! stops describing the job once jobs run in executor pods.
+            - name: RUNNER_SIZER_DEFAULT_MEMORY_LIMIT
+              value: #@ "{}Gi".format(a.runner.memoryLimitGi)
+            - name: RUNNER_SIZER_DEFAULT_MEMORY_REQUEST
+              value: #@ "{}Gi".format(a.runner.memoryGi)
+            - name: RUNNER_SIZER_DEFAULT_CPU
+              value: #@ a.runner.cpu
+            - name: RUNNER_SIZER_DEFAULT_MEMORY_LIMIT_BY_REPO
+              value: #@ ",".join(["{}/{}={}Gi".format(a.githubOwner, o.repo, o.memoryLimitGi) for o in a.runner.memoryLimitGiByRepo])
           resources: #@ res("10m", "32Mi", "128Mi")
           securityContext:
             allowPrivilegeEscalation: false
