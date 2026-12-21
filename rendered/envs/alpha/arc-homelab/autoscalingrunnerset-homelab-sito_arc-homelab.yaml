@@ -6,7 +6,7 @@ metadata:
     actions.github.com/cleanup-manager-role-binding: homelab-sito-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-sito-gha-rs-manager
     actions.github.com/cleanup-no-permission-service-account-name: homelab-sito-gha-rs-no-permission
-    actions.github.com/values-hash: 81d6b6d8c9fa693f926501735e56a6d70c0e9262a44563542c6389c73d24369
+    actions.github.com/values-hash: b5bdd86a3ba21a6c1493330fb0f5fb6aa7c8931be6cd35ee9a8e67b5a3c80ab
   labels:
     actions.github.com/scale-set-name: homelab-sito
     actions.github.com/scale-set-namespace: arc-homelab
@@ -42,6 +42,13 @@ spec:
     - homelab
   template:
     spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       automountServiceAccountToken: false
       containers:
         - command:
