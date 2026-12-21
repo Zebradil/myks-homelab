@@ -26,6 +26,9 @@ spec:
               value: http://vmagent-vmks.vmks.svc:8429/api/v1/import/prometheus
           image: oci.zebradil.dev/ghcr.io-cache/zebradil/runner-sizer@sha256:61d4be9869c03aebdef90090e6f877a2a6f5a3cbf610a39cfa5f2f2e2e886345
           name: runner-sizer
+          ports:
+            - containerPort: 8080
+              name: http
           resources:
             limits:
               memory: 128Mi

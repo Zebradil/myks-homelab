@@ -1,0 +1,41 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: worker-relay-executor
+spec:
+  failurePolicy: Fail
+  matchConditions:
+    - expression: request.userInfo.username == 'system:serviceaccount:arc-homelab:worker-relay'
+      name: created-by-relay
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ""
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+        resources:
+          - pods
+  validations:
+    - expression: |-
+        !has(object.spec.volumes) || object.spec.volumes.all(v,
+          (!has(v.secret) || v.secret.secretName in variables.allowed) &&
+          (!has(v.projected) || v.projected.sources.all(s,
+            !has(s.serviceAccountToken) && (!has(s.secret) || s.secret.name in variables.allowed))))
+      message: executor volumes may mount only the nixci and buildkit Secrets, and no service account token
+    - expression: |-
+        variables.containers.all(c,
+          (!has(c.env) || c.env.all(e, !has(e.valueFrom) || !has(e.valueFrom.secretKeyRef)
+            || e.valueFrom.secretKeyRef.name in variables.allowed)) &&
+          (!has(c.envFrom) || c.envFrom.all(e, !has(e.secretRef) || e.secretRef.name in variables.allowed)))
+      message: executor env may reference only the nixci and buildkit Secrets
+    - expression: has(object.spec.automountServiceAccountToken) && !object.spec.automountServiceAccountToken && (!has(object.spec.serviceAccountName) || object.spec.serviceAccountName == 'default')
+      message: executor pods get no service account token
+  variables:
+    - expression: '[''nixci-ssh-key'', ''buildkit-client-tls'']'
+      name: allowed
+    - expression: 'object.spec.containers + (has(object.spec.initContainers) ? object.spec.initContainers : [])'
+      name: containers

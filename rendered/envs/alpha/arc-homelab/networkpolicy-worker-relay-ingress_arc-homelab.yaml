@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: worker-relay-ingress
+  namespace: arc-homelab
+spec:
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: worker-relay-executor
+      ports:
+        - port: 7171
+          protocol: TCP
+  podSelector:
+    matchExpressions:
+      - key: actions.github.com/scale-set-name
+        operator: In
+        values:
+          - homelab-github-actions-playground
+  policyTypes:
+    - Ingress

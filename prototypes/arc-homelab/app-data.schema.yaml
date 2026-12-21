@@ -9,10 +9,9 @@ application:
   #! The runs-on label every scale set registers as.
   #@schema/validation min_len=1
   runnerLabel: ''
-  #! Per repository. Also the pod count of the namespace quota: one repository
-  #! may take the whole pool.
+  #! Per repository: the cap on its concurrent jobs.
   maxRunners: 1
-  #! Resources of every runner pod; the quota allows maxRunners of them.
+  #! Resources of every runner pod; under the worker relay, of its executor.
   runner:
     #@schema/validation min_len=1
     image: ''
@@ -31,6 +30,25 @@ application:
   runnerSizer:
     #@schema/validation min_len=1
     image: ''
+  #! Repositories whose runner pod runs worker-relay: the job runs in an
+  #! executor pod the relay creates after acquiring it, sized like `runner`.
+  workerRelay:
+    repos: ['']
+    #! Resources of the relay's own runner pod (Runner.Listener and the relay only).
+    runner:
+      #@schema/validation min_len=1
+      cpu: ''
+      #@schema/validation min=1
+      memoryMi: 0
+      #@schema/validation min=1
+      memoryLimitMi: 0
+    #! The relay creates executors through the API server; runner pod egress
+    #! needs the `kubernetes` Service and the k3s server behind it.
+    apiServer:
+      #@schema/validation min_len=1
+      - address: ''
+        #@schema/validation min=1
+        port: 0
   #! daddy: Nix builds as `nixci` (SSH), the kasha box (HTTPS) and BuildKit (mTLS).
   #@schema/validation min_len=1
   daddyAddress: ''
@@ -41,13 +59,13 @@ application:
   _:
     secretName: arc-homelab-app-credentials
     chartPrefix: homelab-
-    #! Listeners run here too, keeping them out of the runner namespace's quota.
+    #! Listeners run here too, so the runner namespace holds only runner and executor pods.
     controllerNamespace: arc-system
     priorityClassName: homelab-runner
     nixciSecretName: nixci-ssh-key
     buildkitSecretName: buildkit-client-tls
     buildkitPort: 1234
-    #! job-meter sidecar of every runner pod; the quota adds its limit per pod.
+    #! job-meter sidecar of every runner pod, or of the executor under the worker relay.
     jobMeterMemoryMi: 32
     jobMeterMemoryLimitMi: 64
     runnerSizerName: runner-sizer

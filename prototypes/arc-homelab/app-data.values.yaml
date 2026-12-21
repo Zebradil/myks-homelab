@@ -34,6 +34,18 @@ application:
   runnerSizer:
     #! renovate: datasource=docker
     image: ghcr.io/zebradil/runner-sizer:2026.12.21.141403
+  workerRelay:
+    repos:
+      - github-actions-playground
+    runner:
+      cpu: 100m
+      memoryMi: 256
+      memoryLimitMi: 1024
+    apiServer:
+      - address: 10.43.0.1
+        port: 443
+      - address: 192.168.0.100
+        port: 6443
   daddyAddress: 192.168.0.101
   daddyHostKey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIunTmGGD83WKotySV3vBD5aD/luU8p1sYCu8UxlyvwK
 argocd:
