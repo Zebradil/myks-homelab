@@ -6,7 +6,7 @@ metadata:
     actions.github.com/cleanup-manager-role-binding: homelab-scry-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-scry-gha-rs-manager
     actions.github.com/cleanup-no-permission-service-account-name: homelab-scry-gha-rs-no-permission
-    actions.github.com/values-hash: be69ebdd3c0aac7e0469649ae76497e3c3f3971e30a903d1598aee05838adbe
+    actions.github.com/values-hash: a1316b185ab019bcbe24ce1830f9ed7e45549dc93f0f2bddedd623ae3ca13cd
   labels:
     actions.github.com/scale-set-name: homelab-scry
     actions.github.com/scale-set-namespace: arc-homelab
@@ -42,6 +42,13 @@ spec:
     - homelab
   template:
     spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       automountServiceAccountToken: false
       containers:
         - command:

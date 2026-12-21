@@ -34,6 +34,15 @@ template:
     #! Jobs run untrusted code next to homelab services: no API access, no escalation.
     automountServiceAccountToken: false
     priorityClassName: #@ a._.priorityClassName
+    #! The memory limit exceeds the control-plane node's RAM: a job there starves
+    #! the k3s server and takes the API and ingress down with it.
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: DoesNotExist
     securityContext:
       runAsNonRoot: true
       runAsUser: 1001
