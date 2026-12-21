@@ -6,7 +6,7 @@ metadata:
     actions.github.com/cleanup-manager-role-binding: homelab-kasha-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-kasha-gha-rs-manager
     actions.github.com/cleanup-no-permission-service-account-name: homelab-kasha-gha-rs-no-permission
-    actions.github.com/values-hash: 8c58777aaa24336f16cf42d1a7c4b906252e67d91fca66d78d0478cc0ed4632
+    actions.github.com/values-hash: b69c408c22995be2a4867307fed70ba336ab8668c1d506be2b4082be7e5df32
   labels:
     actions.github.com/scale-set-name: homelab-kasha
     actions.github.com/scale-set-namespace: arc-homelab
@@ -51,7 +51,7 @@ spec:
               value: ssh-ng://nixci@192.168.0.101?ssh-key=/etc/nixci/id_ed25519&base64-ssh-public-host-key=c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUl1blRtR0dEODNXS290eVNWM3ZCRDVhRC9sdVU4cDFzWUN1OFV4bHl2d0s=
             - name: BUILDKIT_HOST
               value: tcp://192.168.0.101:1234
-          image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:6ba420e645a37a71bd3eec326585d7e77ede92f562be96b117225ff2f1766d3f
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:f2e1c84d46ac2613d0adaa9d3cb46adb8378291d355a25e7a976e8f8486ab754
           name: runner
           resources:
             limits:
@@ -71,6 +71,23 @@ spec:
             - mountPath: /etc/buildkit
               name: buildkit
               readOnly: true
+      initContainers:
+        - command:
+            - job-meter
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:f2e1c84d46ac2613d0adaa9d3cb46adb8378291d355a25e7a976e8f8486ab754
+          name: job-meter
+          resources:
+            limits:
+              memory: 64Mi
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          restartPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
       priorityClassName: homelab-runner
       restartPolicy: Never
       securityContext:
@@ -81,6 +98,7 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       serviceAccountName: homelab-kasha-gha-rs-no-permission
+      shareProcessNamespace: true
       volumes:
         - name: nixci
           secret:
