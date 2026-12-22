@@ -8,6 +8,6 @@ overrides:
 - image: ghcr.io/zebradil/homelab-runner:2026.12.22.010504
   newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:c06950d982a71afbb3db3ba115d7067fdc2c18248c8ce18514308694e737a5b1
   preresolved: true
-- image: ghcr.io/zebradil/runner-sizer:2026.12.21.221028
-  newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/runner-sizer@sha256:7fe5f1c2de8b9fe75376a5a924b8e25396d0efa96c1f8c4ed91ad71cec602ee4
+- image: ghcr.io/zebradil/runner-sizer:2026.12.22.151456
+  newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/runner-sizer@sha256:3d9d5efe1ba5a7c2ab4bdeec312f146bf2994033c837e1b0e48ee8ad5d831736
   preresolved: true
