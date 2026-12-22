@@ -36,7 +36,16 @@ application:
     image: ghcr.io/zebradil/runner-sizer:2026.12.21.221028
   workerRelay:
     repos:
+      - docs-kit
+      - ftms-bridge
       - github-actions-playground
+      - kasha
+      - pult
+      - scry
+      - sito
+      - sklad
+      - slacktus
+      - znix
     runner:
       cpu: 100m
       memoryMi: 256

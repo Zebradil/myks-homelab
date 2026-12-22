@@ -24,6 +24,15 @@ spec:
       - key: actions.github.com/scale-set-name
         operator: In
         values:
+          - homelab-docs-kit
+          - homelab-ftms-bridge
           - homelab-github-actions-playground
+          - homelab-kasha
+          - homelab-pult
+          - homelab-scry
+          - homelab-sito
+          - homelab-sklad
+          - homelab-slacktus
+          - homelab-znix
   policyTypes:
     - Egress
