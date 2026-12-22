@@ -1542,7 +1542,7 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "1 - sum(sum_over_time(ci_job_duration_seconds{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range]) * on(repo, workflow, job) avg_over_time(ci_job_recommended_memory_limit_bytes{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range])) / sum((sum_over_time(ci_job_duration_seconds{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range]) * on(repo, workflow, job) avg_over_time(ci_job_memory_limit_bytes{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range])) and on(repo, workflow, job) count_over_time(ci_job_recommended_memory_limit_bytes{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range]))",
+                            "expr": "1 - sum(sum_over_time(ci_job_duration_seconds{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range]) * on(repo, workflow, job) avg_over_time(ci_job_memory_limit_bytes{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range])) / sum((sum_over_time(ci_job_duration_seconds{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range]) * on(repo) group_left() (${default_limit_by_repo:raw})) or (sum_over_time(ci_job_duration_seconds{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range]) * $default_limit))",
                             "instant": true,
                             "legendFormat": "",
                             "range": false,
@@ -1558,7 +1558,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "1 − recommended ÷ applied memory limit, weighted by job duration (GiB·s), over the jobs that got a recommendation. Near 0 for runs at enforced sizes, where both limits are the same. Each job key's mean limit stands in for its per-run limit. The gate needs 30 %. Approximate: the recorded recommendations come from whichever rule runner-sizer ran at the time, so start the time range after the current rule's deploy; the gate replay over the raw records stays the authority. The playground is left out.",
+              "description": "1 − applied ÷ default memory limit, weighted by job duration (GiB·s): what sizing jobs from their history saves against giving each the configured default (6 GiB, znix 10 GiB). Runs from before 2026-12-22 19:02 UTC ran at the default and pull it towards 0, so start the time range after that. The gate needs 30 %. Approximate: each job key's mean limit stands in for its per-run limit. The playground is left out.",
               "id": 18,
               "links": [],
               "title": "Reserved memory cut",
@@ -1571,6 +1571,7 @@ data:
                       "color": {
                         "mode": "thresholds"
                       },
+                      "decimals": 1,
                       "noValue": "–",
                       "thresholds": {
                         "mode": "absolute",
@@ -7356,6 +7357,32 @@ data:
               "hide": "hideVariable",
               "name": "daddy",
               "query": "192.168.0.101:9100",
+              "skipUrlSync": true
+            }
+          },
+          {
+            "kind": "ConstantVariable",
+            "spec": {
+              "current": {
+                "text": "6442450944",
+                "value": "6442450944"
+              },
+              "hide": "hideVariable",
+              "name": "default_limit",
+              "query": "6442450944",
+              "skipUrlSync": true
+            }
+          },
+          {
+            "kind": "ConstantVariable",
+            "spec": {
+              "current": {
+                "text": "label_set(vector(10737418240), \"repo\", \"zebradil/znix\")",
+                "value": "label_set(vector(10737418240), \"repo\", \"zebradil/znix\")"
+              },
+              "hide": "hideVariable",
+              "name": "default_limit_by_repo",
+              "query": "label_set(vector(10737418240), \"repo\", \"zebradil/znix\")",
               "skipUrlSync": true
             }
           }
