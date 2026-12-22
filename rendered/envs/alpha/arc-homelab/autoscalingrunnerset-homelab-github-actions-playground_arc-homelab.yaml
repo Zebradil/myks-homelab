@@ -5,7 +5,7 @@ metadata:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
     actions.github.com/cleanup-manager-role-binding: homelab-github-actions-playground-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-github-actions-playground-gha-rs-manager
-    actions.github.com/values-hash: 799e8ac2bf5687bf84576eda261da69860164b746fc28a17e259a1e6849cff7
+    actions.github.com/values-hash: 3a32464a90086d58c6ef37bc3d9f9bb9a4f8b62cfda85f78398fbda765ccbeb
   labels:
     actions.github.com/scale-set-name: homelab-github-actions-playground
     actions.github.com/scale-set-namespace: arc-homelab
@@ -65,7 +65,7 @@ spec:
               value: '{"limits":{"memory":"6Gi"},"requests":{"cpu":"1","memory":"3Gi"}}'
             - name: WORKER_RELAY_METER_RESOURCES
               value: '{"limits":{"memory":"64Mi"},"requests":{"cpu":"10m","memory":"32Mi"}}'
-          image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:f2e1c84d46ac2613d0adaa9d3cb46adb8378291d355a25e7a976e8f8486ab754
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:c06950d982a71afbb3db3ba115d7067fdc2c18248c8ce18514308694e737a5b1
           name: runner
           resources:
             limits:
