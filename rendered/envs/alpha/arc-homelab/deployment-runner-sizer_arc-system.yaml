@@ -32,7 +32,7 @@ spec:
               value: "1"
             - name: RUNNER_SIZER_DEFAULT_MEMORY_LIMIT_BY_REPO
               value: Zebradil/znix=10Gi
-          image: oci.zebradil.dev/ghcr.io-cache/zebradil/runner-sizer@sha256:61d4be9869c03aebdef90090e6f877a2a6f5a3cbf610a39cfa5f2f2e2e886345
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/runner-sizer@sha256:7fe5f1c2de8b9fe75376a5a924b8e25396d0efa96c1f8c4ed91ad71cec602ee4
           name: runner-sizer
           resources:
             limits:
