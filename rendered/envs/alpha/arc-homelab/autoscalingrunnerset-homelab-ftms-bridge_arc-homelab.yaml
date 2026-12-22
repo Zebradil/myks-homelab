@@ -5,7 +5,7 @@ metadata:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
     actions.github.com/cleanup-manager-role-binding: homelab-ftms-bridge-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-ftms-bridge-gha-rs-manager
-    actions.github.com/values-hash: 258c3d52d296d9258d0b070b8eb1fa0fc50a34c316c832769cecee27a9965f3
+    actions.github.com/values-hash: 82e60c124605e8e4a2c03d5a6a1f906c2d5605097696a8070ffd4531b96a046
   labels:
     actions.github.com/scale-set-name: homelab-ftms-bridge
     actions.github.com/scale-set-namespace: arc-homelab
@@ -65,6 +65,8 @@ spec:
               value: '{"limits":{"memory":"6Gi"},"requests":{"cpu":"1","memory":"3Gi"}}'
             - name: WORKER_RELAY_METER_RESOURCES
               value: '{"limits":{"memory":"64Mi"},"requests":{"cpu":"10m","memory":"32Mi"}}'
+            - name: WORKER_RELAY_START_TIMEOUT
+              value: 30m
           image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:c06950d982a71afbb3db3ba115d7067fdc2c18248c8ce18514308694e737a5b1
           name: runner
           resources:

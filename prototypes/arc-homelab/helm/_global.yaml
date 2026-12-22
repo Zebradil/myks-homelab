@@ -123,6 +123,11 @@ template:
             value: #@ json.encode(job_size)
           - name: WORKER_RELAY_METER_RESOURCES
             value: #@ json.encode(job_meter_size)
+          #! Executor pods request their whole limit, so in a burst they wait for room instead of overcommitting
+          #! a node; past this the relay fails the job. Waiting counts against the job's timeout-minutes, and the
+          #! job token outlives that by 10 minutes, so a longer wait cannot outlast the token.
+          - name: WORKER_RELAY_START_TIMEOUT
+            value: 30m
           #@ end
         volumeMounts:
           - name: nixci
