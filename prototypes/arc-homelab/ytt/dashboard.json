@@ -1858,7 +1858,7 @@
                         "id": "color",
                         "value": {
                           "mode": "fixed",
-                          "fixedColor": "light-yellow"
+                          "fixedColor": "light-blue"
                         }
                       }
                     ]
@@ -2206,7 +2206,7 @@
         "kind": "Panel",
         "spec": {
           "id": 19,
-          "title": "Runs above recommendation",
+          "title": "Exceeded runs",
           "description": "Runs whose working set outgrew the limit recommended for them, or that were OOM-killed at a limit no lower than it: each would have been OOM-killed with the recommendation applied. The gate needs 0. Approximate: the recorded recommendations come from whichever rule runner-sizer ran at the time, so start the time range after the current rule's deploy; the gate replay over the raw records stays the authority. The playground is left out.",
           "links": [],
           "data": {
@@ -2286,7 +2286,7 @@
         "kind": "Panel",
         "spec": {
           "id": 20,
-          "title": "OOM kills at applied sizes",
+          "title": "OOM baseline",
           "description": "Runs OOM-killed at the size they actually ran with: the baseline the recommendation must not be worse than. The playground is left out.",
           "links": [],
           "data": {
@@ -2366,7 +2366,7 @@
         "kind": "Panel",
         "spec": {
           "id": 21,
-          "title": "Runs with a recommendation",
+          "title": "Runs",
           "description": "Runs runner-sizer recommended a size for over the selected time range; the figures to the left rest on them. The playground is left out.",
           "links": [],
           "data": {
@@ -2442,7 +2442,7 @@
         "kind": "Panel",
         "spec": {
           "id": 22,
-          "title": "Complete records",
+          "title": "Complete",
           "description": "Share of runs with a job-meter record (working set, CPU, duration). Runs without one size nothing and count in no figure but OOM kills.",
           "links": [],
           "data": {
@@ -2528,7 +2528,7 @@
         "spec": {
           "id": 23,
           "title": "Job keys",
-          "description": "Per job key (repository, workflow, job display name), from runner-sizer's records over the selected time range: the largest working set against the limit the last run got and the last recommendation. Recommended limit is the shadow figure; executors keep their configured size until it is enforced.",
+          "description": "Per job key (repository, workflow, job display name), from runner-sizer's records over the selected time range. Max used: the largest working set of a run; Limit: the memory limit of the last run; Recommended and Rec. CPU: runner-sizer's last recommendation, a shadow figure until it is enforced; Exceeded: runs whose working set outgrew the recommendation, or OOM-killed at a limit no lower than it.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2751,12 +2751,12 @@
                         "job": "Job",
                         "Value #runs": "Runs",
                         "Value #oom": "OOM kills",
-                        "Value #ws": "Max working set",
-                        "Value #applied": "Applied limit",
-                        "Value #share": "Max ÷ applied",
-                        "Value #rec": "Recommended limit",
-                        "Value #exceeded": "Above recommendation",
-                        "Value #cpu": "Recommended CPU",
+                        "Value #ws": "Max used",
+                        "Value #applied": "Limit",
+                        "Value #share": "Used ÷ limit",
+                        "Value #rec": "Recommended",
+                        "Value #exceeded": "Exceeded",
+                        "Value #cpu": "Rec. CPU",
                         "Value #dur": "Mean duration"
                       }
                     }
@@ -2783,13 +2783,16 @@
               },
               "fieldConfig": {
                 "defaults": {
-                  "decimals": 0
+                  "decimals": 0,
+                  "custom": {
+                    "minWidth": 80
+                  }
                 },
                 "overrides": [
                   {
                     "matcher": {
                       "id": "byRegexp",
-                      "options": "Max working set|Applied limit|Recommended limit"
+                      "options": "^(Max used|Limit|Recommended)$"
                     },
                     "properties": [
                       {
@@ -2805,7 +2808,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Max ÷ applied"
+                      "options": "Used ÷ limit"
                     },
                     "properties": [
                       {
@@ -2871,7 +2874,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Above recommendation"
+                      "options": "Exceeded"
                     },
                     "properties": [
                       {
@@ -2902,7 +2905,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Recommended CPU"
+                      "options": "Rec. CPU"
                     },
                     "properties": [
                       {
@@ -2920,6 +2923,42 @@
                       {
                         "id": "unit",
                         "value": "dtdurations"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Repository"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.width",
+                        "value": 130
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Workflow"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.width",
+                        "value": 110
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Job"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.width",
+                        "value": 200
                       }
                     ]
                   }
@@ -3122,9 +3161,9 @@
             "spec": {
               "options": {
                 "legend": {
-                  "displayMode": "hidden",
+                  "displayMode": "list",
                   "placement": "bottom",
-                  "showLegend": true
+                  "showLegend": false
                 },
                 "tooltip": {
                   "mode": "multi",
@@ -3211,9 +3250,9 @@
             "spec": {
               "options": {
                 "legend": {
-                  "displayMode": "hidden",
+                  "displayMode": "list",
                   "placement": "bottom",
-                  "showLegend": true
+                  "showLegend": false
                 },
                 "tooltip": {
                   "mode": "multi",
@@ -3284,9 +3323,9 @@
             "spec": {
               "options": {
                 "legend": {
-                  "displayMode": "hidden",
+                  "displayMode": "list",
                   "placement": "bottom",
-                  "showLegend": true
+                  "showLegend": false
                 },
                 "tooltip": {
                   "mode": "multi",
@@ -3356,9 +3395,9 @@
             "spec": {
               "options": {
                 "legend": {
-                  "displayMode": "hidden",
+                  "displayMode": "list",
                   "placement": "bottom",
-                  "showLegend": true
+                  "showLegend": false
                 },
                 "tooltip": {
                   "mode": "multi",
@@ -3391,7 +3430,7 @@
         "kind": "Panel",
         "spec": {
           "id": 29,
-          "title": "Largest executor that fits",
+          "title": "Largest executor",
           "description": "The most memory one more pod could request on any worker node now: allocatable minus the requests of every pending or running pod. Red: not even an executor of the configured size fits, so the next one waits. Orange: it fits, runner-sizer's largest recommendation (9 GiB) does not. Green: both fit.",
           "links": [],
           "data": {
@@ -6307,7 +6346,7 @@
                                 "spec": {
                                   "x": 0,
                                   "y": 0,
-                                  "width": 3,
+                                  "width": 6,
                                   "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
@@ -6318,9 +6357,9 @@
                               {
                                 "kind": "GridLayoutItem",
                                 "spec": {
-                                  "x": 3,
+                                  "x": 6,
                                   "y": 0,
-                                  "width": 3,
+                                  "width": 6,
                                   "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
@@ -6331,9 +6370,9 @@
                               {
                                 "kind": "GridLayoutItem",
                                 "spec": {
-                                  "x": 6,
+                                  "x": 12,
                                   "y": 0,
-                                  "width": 3,
+                                  "width": 6,
                                   "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
@@ -6344,9 +6383,9 @@
                               {
                                 "kind": "GridLayoutItem",
                                 "spec": {
-                                  "x": 9,
+                                  "x": 18,
                                   "y": 0,
-                                  "width": 3,
+                                  "width": 6,
                                   "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
@@ -6357,9 +6396,9 @@
                               {
                                 "kind": "GridLayoutItem",
                                 "spec": {
-                                  "x": 12,
-                                  "y": 0,
-                                  "width": 3,
+                                  "x": 0,
+                                  "y": 4,
+                                  "width": 6,
                                   "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
@@ -6370,9 +6409,9 @@
                               {
                                 "kind": "GridLayoutItem",
                                 "spec": {
-                                  "x": 15,
-                                  "y": 0,
-                                  "width": 3,
+                                  "x": 6,
+                                  "y": 4,
+                                  "width": 6,
                                   "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
@@ -6383,9 +6422,9 @@
                               {
                                 "kind": "GridLayoutItem",
                                 "spec": {
-                                  "x": 18,
-                                  "y": 0,
-                                  "width": 3,
+                                  "x": 12,
+                                  "y": 4,
+                                  "width": 6,
                                   "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
@@ -6396,9 +6435,9 @@
                               {
                                 "kind": "GridLayoutItem",
                                 "spec": {
-                                  "x": 21,
-                                  "y": 0,
-                                  "width": 3,
+                                  "x": 18,
+                                  "y": 4,
+                                  "width": 6,
                                   "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
@@ -6822,7 +6861,7 @@
                                 "spec": {
                                   "x": 0,
                                   "y": 0,
-                                  "width": 4,
+                                  "width": 5,
                                   "height": 8,
                                   "element": {
                                     "kind": "ElementReference",
@@ -6833,9 +6872,9 @@
                               {
                                 "kind": "GridLayoutItem",
                                 "spec": {
-                                  "x": 4,
+                                  "x": 5,
                                   "y": 0,
-                                  "width": 10,
+                                  "width": 9,
                                   "height": 8,
                                   "element": {
                                     "kind": "ElementReference",
