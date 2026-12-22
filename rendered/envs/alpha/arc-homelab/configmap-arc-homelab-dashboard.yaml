@@ -10,7 +10,7 @@ data:
       "spec": {
         "annotations": [],
         "cursorSync": "Crosshair",
-        "description": "ARC scale sets on the homelab cluster (runs-on: homelab) and the daddy host their builds run on.",
+        "description": "ARC scale sets on the homelab cluster (runs-on: homelab): runner pods acquire jobs, the worker relay runs each in an executor pod sized by runner-sizer, and builds go to the daddy host.",
         "editable": true,
         "elements": {
           "builder_sessions": {
@@ -64,7 +64,7 @@ data:
                 }
               },
               "description": "SSH store sessions per user (nixci: CI runner pods, nixremote: hosts offloading builds), one nix-daemon --stdio each, and builds in progress (busy nixbld users). From the builder-metrics textfile collector.",
-              "id": 38,
+              "id": 49,
               "links": [],
               "title": "Store sessions and builds",
               "vizConfig": {
@@ -138,7 +138,7 @@ data:
                 }
               },
               "description": "Completed solves since BuildKit started, grouped by outcome.",
-              "id": 43,
+              "id": 48,
               "links": [],
               "title": "BuildKit solves",
               "vizConfig": {
@@ -291,7 +291,7 @@ data:
                 }
               },
               "description": "Jobs finished per bar. The bar width follows the time range: about 50 bars, at least a minute each.",
-              "id": 9,
+              "id": 11,
               "links": [],
               "title": "Jobs completed",
               "vizConfig": {
@@ -430,7 +430,7 @@ data:
                 }
               },
               "description": "Busy time by mode across all cores. iowait points at the disks rather than the CPU.",
-              "id": 21,
+              "id": 51,
               "links": [],
               "title": "CPU",
               "vizConfig": {
@@ -570,7 +570,7 @@ data:
                 }
               },
               "description": "Share of time each disk had I/O in flight. Near 100% the disk is the bottleneck.",
-              "id": 26,
+              "id": 56,
               "links": [],
               "title": "Disk busy",
               "vizConfig": {
@@ -664,7 +664,7 @@ data:
                 }
               },
               "description": "Writes plotted below zero. sdb is the SSD (root, Nix store, BuildKit), sda the HDD (kasha, media).",
-              "id": 25,
+              "id": 55,
               "links": [],
               "title": "Disk throughput",
               "vizConfig": {
@@ -738,8 +738,8 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Each point is the mean duration of the jobs with that name that finished in that interval. Logarithmic axis: jobs range from seconds to tens of minutes.",
-              "id": 11,
+              "description": "Each point is the mean duration of the jobs with that name that finished in that interval, from the runner acquiring the job to its end, so it includes the wait for the executor. Logarithmic axis: jobs range from seconds to tens of minutes.",
+              "id": 15,
               "links": [],
               "title": "Job duration",
               "vizConfig": {
@@ -779,6 +779,467 @@ data:
                       "mode": "multi",
                       "sort": "desc"
                     }
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "executor_cpu": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"}[$__rate_interval]))",
+                            "instant": false,
+                            "legendFormat": "{{pod}}",
+                            "range": true,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "CPU of each executor's job container. It requests the job's CPU size and has no CPU limit; heavy builds run on daddy.",
+              "id": 27,
+              "links": [],
+              "title": "Executor CPU",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false
+                      }
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "displayMode": "hidden",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "executor_cpu_pressure": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (pod) (rate(container_pressure_cpu_waiting_seconds_total{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"}[$__rate_interval]))",
+                            "instant": false,
+                            "legendFormat": "{{pod}}",
+                            "range": true,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Share of time some task in each executor waited for a CPU. High together with the node's CPU pressure: the node is oversubscribed, not the pod limited.",
+              "id": 28,
+              "links": [],
+              "title": "Executor CPU pressure",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false
+                      },
+                      "unit": "percentunit"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "displayMode": "hidden",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "executor_memory": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"})",
+                            "instant": false,
+                            "legendFormat": "{{pod}}",
+                            "range": true,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Working set of each executor pod's job container. Its limit is the job's size: the configured fallback until runner-sizer's recommendations are enforced.",
+              "id": 26,
+              "links": [],
+              "title": "Executor memory",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false
+                      },
+                      "unit": "bytes"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "displayMode": "hidden",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "executor_memory_share": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (pod) (container_memory_working_set_bytes{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"} / (container_spec_memory_limit_bytes{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"} \u003e 0))",
+                            "instant": false,
+                            "legendFormat": "{{pod}}",
+                            "range": true,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Working set of each executor as a share of its memory limit. HomelabRunnerPodMemoryNearLimit fires at the dashed line; at the limit the kernel OOM-kills the job.",
+              "id": 25,
+              "links": [],
+              "title": "Executor memory / limit",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false,
+                        "thresholdsStyle": {
+                          "mode": "dashed"
+                        }
+                      },
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "transparent",
+                            "value": null
+                          },
+                          {
+                            "color": "red",
+                            "value": 0.9
+                          }
+                        ]
+                      },
+                      "unit": "percentunit"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "displayMode": "hidden",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "executor_start": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (repository) (label_replace(max_over_time((max by (pod) (kube_pod_container_state_started{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"}) - on(pod) max by (pod) (kube_pod_created{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\"}))[$__interval]), \"repository\", \"$1\", \"pod\", \"homelab-(.+)-runner-.+\"))",
+                            "instant": false,
+                            "legendFormat": "{{repository}}",
+                            "range": true,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "From the worker relay creating the executor pod to its container starting: scheduling and image pull. The longest wait among the executors alive in each interval, per repository. From kube-state-metrics samples (every 20 s), so a pod shorter than a sample can be missing; an executor that never starts shows in Why jobs wait instead.",
+              "id": 14,
+              "links": [],
+              "title": "Wait for an executor",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "drawStyle": "points",
+                        "fillOpacity": 10,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 1,
+                        "pointSize": 6,
+                        "showPoints": "always",
+                        "spanNulls": false
+                      },
+                      "unit": "s"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "executor_waiting": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "count(kube_pod_status_phase{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", phase=\"Pending\"} == 1) or vector(0)",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Executor pods the worker relay created that have not started: no node has room for their memory request, or the image is still pulling. Their jobs count as running. HomelabRunnerExecutorPending fires after 10 minutes; the relay fails the job after 30.",
+              "id": 3,
+              "links": [],
+              "title": "Waiting for an executor",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "thresholds"
+                      },
+                      "noValue": "0",
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": null
+                          },
+                          {
+                            "color": "orange",
+                            "value": 1
+                          }
+                        ]
+                      }
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "background",
+                    "graphMode": "none",
+                    "justifyMode": "center",
+                    "orientation": "auto",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "textMode": "value"
                   }
                 },
                 "version": "13.2.3"
@@ -898,7 +1359,7 @@ data:
                 }
               },
               "description": "The SSD root holds the Nix store and BuildKit's cache. BuildKit garbage-collects to keep 50 GB free (dashed line) and caps its cache at 100 GB; nix-gc runs on a timer.",
-              "id": 18,
+              "id": 42,
               "links": [],
               "title": "Free space",
               "vizConfig": {
@@ -981,6 +1442,1045 @@ data:
               }
             }
           },
+          "gate_complete": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum(sum_over_time(ci_job_record_complete{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range])) / sum(count_over_time(ci_job_record_complete{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range]))",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Share of runs with a job-meter record (working set, CPU, duration). Runs without one size nothing and count in no figure but OOM kills.",
+              "id": 22,
+              "links": [],
+              "title": "Complete records",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "thresholds"
+                      },
+                      "noValue": "–",
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "red",
+                            "value": null
+                          },
+                          {
+                            "color": "orange",
+                            "value": 0.9
+                          },
+                          {
+                            "color": "green",
+                            "value": 0.97
+                          }
+                        ]
+                      },
+                      "unit": "percentunit"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "background",
+                    "graphMode": "none",
+                    "justifyMode": "center",
+                    "orientation": "auto",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "textMode": "value"
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "gate_cut": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "1 - sum(sum_over_time(ci_job_duration_seconds{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range]) * on(repo, workflow, job) avg_over_time(ci_job_recommended_memory_limit_bytes{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range])) / sum((sum_over_time(ci_job_duration_seconds{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range]) * on(repo, workflow, job) avg_over_time(ci_job_memory_limit_bytes{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range])) and on(repo, workflow, job) count_over_time(ci_job_recommended_memory_limit_bytes{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range]))",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "1 − recommended ÷ applied memory limit, weighted by job duration (GiB·s), over the jobs that got a recommendation. Each job key's mean limit stands in for its per-run limit. The gate needs 30 %. Approximate: the recorded recommendations come from whichever rule runner-sizer ran at the time, so start the time range after the current rule's deploy; the gate replay over the raw records stays the authority. The playground is left out.",
+              "id": 18,
+              "links": [],
+              "title": "Reserved memory cut",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "thresholds"
+                      },
+                      "noValue": "–",
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "red",
+                            "value": null
+                          },
+                          {
+                            "color": "green",
+                            "value": 0.3
+                          }
+                        ]
+                      },
+                      "unit": "percentunit"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "background",
+                    "graphMode": "none",
+                    "justifyMode": "center",
+                    "orientation": "auto",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "textMode": "value"
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "gate_exceeded": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum(sum_over_time(ci_job_recommendation_exceeded{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range])) or vector(0)",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Runs whose working set outgrew the limit recommended for them, or that were OOM-killed at a limit no lower than it: each would have been OOM-killed with the recommendation applied. The gate needs 0. Approximate: the recorded recommendations come from whichever rule runner-sizer ran at the time, so start the time range after the current rule's deploy; the gate replay over the raw records stays the authority. The playground is left out.",
+              "id": 19,
+              "links": [],
+              "title": "Runs above recommendation",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "thresholds"
+                      },
+                      "noValue": "0",
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": null
+                          },
+                          {
+                            "color": "red",
+                            "value": 1
+                          }
+                        ]
+                      }
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "background",
+                    "graphMode": "none",
+                    "justifyMode": "center",
+                    "orientation": "auto",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "textMode": "value"
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "gate_oom": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum(sum_over_time(ci_job_oom_killed{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range])) or vector(0)",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Runs OOM-killed at the size they actually ran with: the baseline the recommendation must not be worse than. The playground is left out.",
+              "id": 20,
+              "links": [],
+              "title": "OOM kills at applied sizes",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "thresholds"
+                      },
+                      "noValue": "0",
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": null
+                          },
+                          {
+                            "color": "orange",
+                            "value": 1
+                          }
+                        ]
+                      }
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "background",
+                    "graphMode": "none",
+                    "justifyMode": "center",
+                    "orientation": "auto",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "textMode": "value"
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "gate_runs": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum(count_over_time(ci_job_recommended_memory_limit_bytes{repo=~\".+/($repository)\", repo!~\".+/github-actions-playground\"}[$__range])) or vector(0)",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Runs runner-sizer recommended a size for over the selected time range; the figures to the left rest on them. The playground is left out.",
+              "id": 21,
+              "links": [],
+              "title": "Runs with a recommendation",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "thresholds"
+                      },
+                      "noValue": "0",
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "blue",
+                            "value": null
+                          }
+                        ]
+                      }
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "background",
+                    "graphMode": "none",
+                    "justifyMode": "center",
+                    "orientation": "auto",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "textMode": "value"
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "incomplete": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "(sum(count_over_time(ci_job_record_complete{repo=~\".+/($repository)\"}[$__range])) - sum(sum_over_time(ci_job_record_complete{repo=~\".+/($repository)\"}[$__range]))) or vector(0)",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Jobs whose job-meter left no record (evicted pod, lost node, very short job): no working set, so they cannot size future runs. Over the selected time range.",
+              "id": 8,
+              "links": [],
+              "title": "Jobs without a usage record",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "thresholds"
+                      },
+                      "noValue": "0",
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": null
+                          },
+                          {
+                            "color": "orange",
+                            "value": 1
+                          }
+                        ]
+                      }
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "background",
+                    "graphMode": "none",
+                    "justifyMode": "center",
+                    "orientation": "auto",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "textMode": "value"
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "job_history": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (repo, job) (last_over_time(ci_job_memory_working_set_max_bytes{repo=~\".+/($repository)\", job=~\"$ci_job\"}[$__interval]))",
+                            "instant": false,
+                            "legendFormat": "{{job}} working set",
+                            "range": true,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (repo, job) (last_over_time(ci_job_memory_limit_bytes{repo=~\".+/($repository)\", job=~\"$ci_job\"}[$__interval]))",
+                            "instant": false,
+                            "legendFormat": "{{job}} applied limit",
+                            "range": true,
+                            "refId": "B"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "B"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (repo, job) (last_over_time(ci_job_recommended_memory_limit_bytes{repo=~\".+/($repository)\", job=~\"$ci_job\"}[$__interval]))",
+                            "instant": false,
+                            "legendFormat": "{{job}} recommended",
+                            "range": true,
+                            "refId": "C"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "C"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (repo, job) (last_over_time(ci_job_memory_working_set_max_bytes{repo=~\".+/($repository)\", job=~\"$ci_job\"}[$__interval]) and on(repo, workflow, job) (last_over_time(ci_job_oom_killed{repo=~\".+/($repository)\", job=~\"$ci_job\"}[$__interval]) == 1))",
+                            "instant": false,
+                            "legendFormat": "{{job}} OOM-killed",
+                            "range": true,
+                            "refId": "D"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "D"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "One point per run: its largest working set, the limit it ran with, and the limit runner-sizer recommended for it. Pick jobs with the Sizing job variable.",
+              "id": 24,
+              "links": [],
+              "title": "Runs of the selected jobs",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "drawStyle": "points",
+                        "fillOpacity": 10,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 1,
+                        "pointSize": 6,
+                        "showPoints": "always",
+                        "spanNulls": false
+                      },
+                      "unit": "bytes"
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": ".* OOM-killed"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "red",
+                              "mode": "fixed"
+                            }
+                          },
+                          {
+                            "id": "custom.pointSize",
+                            "value": 10
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "options": {
+                    "legend": {
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "job_keys": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum by (repo, workflow, job) (count_over_time(ci_job_memory_limit_bytes{repo=~\".+/($repository)\"}[$__range]))",
+                            "format": "table",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "runs"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "runs"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum by (repo, workflow, job) (sum_over_time(ci_job_oom_killed{repo=~\".+/($repository)\"}[$__range]))",
+                            "format": "table",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "oom"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "oom"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (repo, workflow, job) (max_over_time(ci_job_memory_working_set_max_bytes{repo=~\".+/($repository)\"}[$__range]))",
+                            "format": "table",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "ws"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "ws"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (repo, workflow, job) (last_over_time(ci_job_memory_limit_bytes{repo=~\".+/($repository)\"}[$__range]))",
+                            "format": "table",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "applied"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "applied"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (repo, workflow, job) (max_over_time(ci_job_memory_working_set_max_bytes{repo=~\".+/($repository)\"}[$__range])) / max by (repo, workflow, job) (last_over_time(ci_job_memory_limit_bytes{repo=~\".+/($repository)\"}[$__range]))",
+                            "format": "table",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "share"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "share"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (repo, workflow, job) (last_over_time(ci_job_recommended_memory_limit_bytes{repo=~\".+/($repository)\"}[$__range]))",
+                            "format": "table",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "rec"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "rec"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum by (repo, workflow, job) (sum_over_time(ci_job_recommendation_exceeded{repo=~\".+/($repository)\"}[$__range]))",
+                            "format": "table",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "exceeded"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "exceeded"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max by (repo, workflow, job) (last_over_time(ci_job_recommended_cpu_request{repo=~\".+/($repository)\"}[$__range]))",
+                            "format": "table",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "cpu"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "cpu"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "avg by (repo, workflow, job) (avg_over_time(ci_job_duration_seconds{repo=~\".+/($repository)\"}[$__range]))",
+                            "format": "table",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "dur"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "dur"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": [
+                    {
+                      "group": "merge",
+                      "kind": "Transformation",
+                      "spec": {
+                        "options": {}
+                      }
+                    },
+                    {
+                      "group": "organize",
+                      "kind": "Transformation",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true
+                          },
+                          "indexByName": {
+                            "Value #applied": 6,
+                            "Value #cpu": 10,
+                            "Value #dur": 11,
+                            "Value #exceeded": 9,
+                            "Value #oom": 4,
+                            "Value #rec": 8,
+                            "Value #runs": 3,
+                            "Value #share": 7,
+                            "Value #ws": 5,
+                            "job": 2,
+                            "repo": 0,
+                            "workflow": 1
+                          },
+                          "renameByName": {
+                            "Value #applied": "Applied limit",
+                            "Value #cpu": "Recommended CPU",
+                            "Value #dur": "Mean duration",
+                            "Value #exceeded": "Above recommendation",
+                            "Value #oom": "OOM kills",
+                            "Value #rec": "Recommended limit",
+                            "Value #runs": "Runs",
+                            "Value #share": "Max ÷ applied",
+                            "Value #ws": "Max working set",
+                            "job": "Job",
+                            "repo": "Repository",
+                            "workflow": "Workflow"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "description": "Per job key (repository, workflow, job display name), from runner-sizer's records over the selected time range: the largest working set against the limit the last run got and the last recommendation. Recommended limit is the shadow figure; executors keep their configured size until it is enforced.",
+              "id": 23,
+              "links": [],
+              "title": "Job keys",
+              "vizConfig": {
+                "group": "table",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "decimals": 0
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": "Max working set|Applied limit|Recommended limit"
+                        },
+                        "properties": [
+                          {
+                            "id": "unit",
+                            "value": "bytes"
+                          },
+                          {
+                            "id": "decimals",
+                            "value": 1
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "Max ÷ applied"
+                        },
+                        "properties": [
+                          {
+                            "id": "unit",
+                            "value": "percentunit"
+                          },
+                          {
+                            "id": "thresholds",
+                            "value": {
+                              "mode": "absolute",
+                              "steps": [
+                                {
+                                  "color": "transparent",
+                                  "value": null
+                                },
+                                {
+                                  "color": "red",
+                                  "value": 0.9
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "id": "custom.cellOptions",
+                            "value": {
+                              "mode": "basic",
+                              "type": "color-background"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "OOM kills"
+                        },
+                        "properties": [
+                          {
+                            "id": "thresholds",
+                            "value": {
+                              "mode": "absolute",
+                              "steps": [
+                                {
+                                  "color": "transparent",
+                                  "value": null
+                                },
+                                {
+                                  "color": "red",
+                                  "value": 1
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "id": "custom.cellOptions",
+                            "value": {
+                              "mode": "basic",
+                              "type": "color-background"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "Above recommendation"
+                        },
+                        "properties": [
+                          {
+                            "id": "thresholds",
+                            "value": {
+                              "mode": "absolute",
+                              "steps": [
+                                {
+                                  "color": "transparent",
+                                  "value": null
+                                },
+                                {
+                                  "color": "red",
+                                  "value": 1
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "id": "custom.cellOptions",
+                            "value": {
+                              "mode": "basic",
+                              "type": "color-background"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "Recommended CPU"
+                        },
+                        "properties": [
+                          {
+                            "id": "decimals",
+                            "value": 1
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "Mean duration"
+                        },
+                        "properties": [
+                          {
+                            "id": "unit",
+                            "value": "dtdurations"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "options": {
+                    "cellHeight": "sm",
+                    "showHeader": true,
+                    "sortBy": [
+                      {
+                        "desc": true,
+                        "displayName": "Runs"
+                      }
+                    ]
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
           "jobs_by_repo": {
             "kind": "Panel",
             "spec": {
@@ -1050,8 +2550,8 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Running jobs stacked per repository, with jobs waiting for a runner on top; `total` is every assigned job.",
-              "id": 13,
+              "description": "Jobs a runner has acquired, stacked per repository, with jobs waiting for a runner on top; `total` is every assigned job.",
+              "id": 12,
               "links": [],
               "title": "Jobs by repository",
               "vizConfig": {
@@ -1187,7 +2687,7 @@ data:
                 }
               },
               "description": "narinfo lookups against the LAN binary cache on daddy, per bar. Misses are fetched upstream.",
-              "id": 19,
+              "id": 43,
               "links": [
                 {
                   "targetBlank": false,
@@ -1302,7 +2802,7 @@ data:
                 }
               },
               "description": "NAR bytes served to clients, ingested (pushed by CI and hosts) and pulled from upstreams.",
-              "id": 20,
+              "id": 44,
               "links": [
                 {
                   "targetBlank": false,
@@ -1343,6 +2843,91 @@ data:
                       "mode": "multi",
                       "sort": "desc"
                     }
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "largest_fit": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "max(((max by (node) (kube_node_status_allocatable{resource=\"memory\"}) - (sum by (node) (kube_pod_container_resource_requests{resource=\"memory\", node!=\"\"} and on(namespace, pod) (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1)) + (sum by (node) (kube_pod_init_container_resource_requests{resource=\"memory\", node!=\"\", namespace=\"arc-homelab\"} and on(namespace, pod) (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1)) or max by (node) (kube_node_status_allocatable{resource=\"memory\"}) * 0))) unless on(node) kube_node_role{role=\"control-plane\"}))",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "The most memory one more pod could request on any worker node now: allocatable minus the requests of every pending or running pod. Red: not even an executor of the configured size fits, so the next one waits. Orange: it fits, runner-sizer's largest recommendation (9 GiB) does not. Green: both fit.",
+              "id": 29,
+              "links": [],
+              "title": "Largest executor that fits",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "thresholds"
+                      },
+                      "noValue": "–",
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "red",
+                            "value": null
+                          },
+                          {
+                            "color": "orange",
+                            "value": 3221225472
+                          },
+                          {
+                            "color": "green",
+                            "value": 9663676416
+                          }
+                        ]
+                      },
+                      "unit": "bytes"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "background",
+                    "graphMode": "none",
+                    "justifyMode": "center",
+                    "orientation": "auto",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "textMode": "value"
                   }
                 },
                 "version": "13.2.3"
@@ -1518,7 +3103,7 @@ data:
                 }
               },
               "description": "BuildKit is capped at 12 GiB (MemoryMax).",
-              "id": 23,
+              "id": 53,
               "links": [],
               "title": "Memory",
               "vizConfig": {
@@ -1657,6 +3242,299 @@ data:
               }
             }
           },
+          "memory_ci": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum by (node) (kube_pod_container_resource_requests{resource=\"memory\", node!=\"\", namespace=\"arc-homelab\"} and on(namespace, pod) (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1)) + (sum by (node) (kube_pod_init_container_resource_requests{resource=\"memory\", node!=\"\", namespace=\"arc-homelab\"} and on(namespace, pod) (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1)) or max by (node) (kube_node_status_allocatable{resource=\"memory\"}) * 0) unless on(node) kube_node_role{role=\"control-plane\"}",
+                            "instant": false,
+                            "legendFormat": "{{node}} CI",
+                            "range": true,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum by (node) (kube_pod_container_resource_requests{resource=\"memory\", node!=\"\", namespace!=\"arc-homelab\"} and on(namespace, pod) (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1)) unless on(node) kube_node_role{role=\"control-plane\"}",
+                            "instant": false,
+                            "legendFormat": "{{node}} other",
+                            "range": true,
+                            "refId": "B"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "B"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Memory requests of the runner and executor pods on each node, job-meter sidecars included, against the requests of everything else (dashed).",
+              "id": 31,
+              "links": [],
+              "title": "Memory requested by CI",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false
+                      },
+                      "unit": "bytes"
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": ".* other"
+                        },
+                        "properties": [
+                          {
+                            "id": "custom.lineStyle",
+                            "value": {
+                              "dash": [
+                                10,
+                                10
+                              ],
+                              "fill": "dash"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "options": {
+                    "legend": {
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "memory_free": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "((max by (node) (kube_node_status_allocatable{resource=\"memory\"}) - (sum by (node) (kube_pod_container_resource_requests{resource=\"memory\", node!=\"\"} and on(namespace, pod) (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1)) + (sum by (node) (kube_pod_init_container_resource_requests{resource=\"memory\", node!=\"\", namespace=\"arc-homelab\"} and on(namespace, pod) (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1)) or max by (node) (kube_node_status_allocatable{resource=\"memory\"}) * 0))) unless on(node) kube_node_role{role=\"control-plane\"})",
+                            "instant": false,
+                            "legendFormat": "{{node}}",
+                            "range": true,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Unrequested allocatable memory on each worker node (the control plane takes no runners). An executor starts only on a node with room for its whole memory request. Dashed: the configured executor request, and 9 GiB, runner-sizer's largest recommendation.",
+              "id": 30,
+              "links": [],
+              "title": "Memory free for executors",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false,
+                        "thresholdsStyle": {
+                          "mode": "dashed"
+                        }
+                      },
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "transparent",
+                            "value": null
+                          },
+                          {
+                            "color": "orange",
+                            "value": 3221225472
+                          },
+                          {
+                            "color": "green",
+                            "value": 9663676416
+                          }
+                        ]
+                      },
+                      "unit": "bytes"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
+          "memory_limits": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "(sum by (node) (kube_pod_container_resource_limits{resource=\"memory\", node!=\"\"} and on(namespace, pod) (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1)) / max by (node) (kube_node_status_allocatable{resource=\"memory\"})) unless on(node) kube_node_role{role=\"control-plane\"}",
+                            "instant": false,
+                            "legendFormat": "{{node}}",
+                            "range": true,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Memory limits of the pending and running pods on each worker node as a share of its allocatable memory. Above 1 (dashed) the pods can together use more than the node has: fallback-sized executors request less than their limit, so busy ones can drive the node into OOM kills. Pods without a limit count nothing.",
+              "id": 32,
+              "links": [],
+              "title": "Memory limits / allocatable",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisSoftMin": 0,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 1,
+                        "showPoints": "never",
+                        "spanNulls": false,
+                        "thresholdsStyle": {
+                          "mode": "dashed"
+                        }
+                      },
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "transparent",
+                            "value": null
+                          },
+                          {
+                            "color": "red",
+                            "value": 1
+                          }
+                        ]
+                      },
+                      "unit": "percentunit"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
           "network": {
             "kind": "Panel",
             "spec": {
@@ -1708,7 +3586,7 @@ data:
                 }
               },
               "description": "Out is plotted below zero. enp6s0 carries the runners' Nix and BuildKit traffic, cache traffic and uploads; tailscale0 is remote access.",
-              "id": 24,
+              "id": 54,
               "links": [],
               "title": "Network",
               "vizConfig": {
@@ -1780,7 +3658,7 @@ data:
                 }
               },
               "description": "Share of time some task on the node waited for a CPU (PSI \"some\"). Runner pods have no CPU limit, so a CI burst shows here before anywhere else; the service pods below tell whether homelab services felt it.",
-              "id": 28,
+              "id": 33,
               "links": [],
               "title": "CPU pressure",
               "vizConfig": {
@@ -1854,7 +3732,7 @@ data:
                 }
               },
               "description": "Share of time some task on the node waited for block I/O (PSI \"some\").",
-              "id": 30,
+              "id": 35,
               "links": [],
               "title": "I/O pressure",
               "vizConfig": {
@@ -1928,7 +3806,7 @@ data:
                 }
               },
               "description": "Share of time some task on the node waited for memory (PSI \"some\": reclaim, swap-in, refaults). HomelabRunnerNodeMemoryPressure fires when it stays high.",
-              "id": 29,
+              "id": 34,
               "links": [],
               "title": "Memory pressure",
               "vizConfig": {
@@ -1970,6 +3848,86 @@ data:
               }
             }
           },
+          "oom_jobs": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "sum(sum_over_time(ci_job_oom_killed{repo=~\".+/($repository)\"}[$__range])) or vector(0)",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false,
+                            "refId": "A"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Jobs whose executor the kernel killed at its memory limit over the selected time range, from runner-sizer's per-job records. Includes the playground's deliberate `oom` test job.",
+              "id": 7,
+              "links": [],
+              "title": "Jobs OOM-killed",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "thresholds"
+                      },
+                      "noValue": "0",
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": null
+                          },
+                          {
+                            "color": "red",
+                            "value": 1
+                          }
+                        ]
+                      }
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "background",
+                    "graphMode": "none",
+                    "justifyMode": "center",
+                    "orientation": "auto",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "textMode": "value"
+                  }
+                },
+                "version": "13.2.3"
+              }
+            }
+          },
           "oom_kills": {
             "kind": "Panel",
             "spec": {
@@ -2004,9 +3962,9 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "sum(increase(container_oom_events_total{namespace=\"arc-homelab\",container=\"runner\"}[$__interval]))",
+                            "expr": "sum(sum_over_time(ci_job_oom_killed{repo=~\".+/($repository)\"}[$__interval]))",
                             "instant": false,
-                            "legendFormat": "runner containers",
+                            "legendFormat": "jobs OOM-killed",
                             "range": true,
                             "refId": "B"
                           },
@@ -2020,8 +3978,8 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Processes the kernel OOM killer ended on each node, and OOM events in runner containers (a runner pod hitting its memory limit). Runner pods vanish quickly, so their counter can miss kills the node counter still shows.",
-              "id": 35,
+              "description": "Processes the kernel OOM killer ended on each node, and jobs whose executor was OOM-killed at its limit, from runner-sizer's per-job records.",
+              "id": 40,
               "links": [],
               "title": "OOM kills",
               "vizConfig": {
@@ -2216,7 +4174,7 @@ data:
                           "renameByName": {
                             "Value #duration": "Mean duration",
                             "Value #failed": "Not succeeded",
-                            "Value #queue": "Mean queue time",
+                            "Value #queue": "Mean wait for a runner",
                             "Value #runs": "Runs",
                             "Value #total": "Runner time",
                             "job_name": "Job",
@@ -2229,7 +4187,7 @@ data:
                 }
               },
               "description": "Per workflow job. Runner time is the sum of all runs' durations.",
-              "id": 12,
+              "id": 17,
               "links": [],
               "title": "Jobs over the time range",
               "vizConfig": {
@@ -2295,412 +4253,6 @@ data:
                         "displayName": "Runs"
                       }
                     ]
-                  }
-                },
-                "version": "13.2.3"
-              }
-            }
-          },
-          "pod_cpu": {
-            "kind": "Panel",
-            "spec": {
-              "data": {
-                "kind": "QueryGroup",
-                "spec": {
-                  "queries": [
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"arc-homelab\",container=\"runner\"}[$__rate_interval]))",
-                            "instant": false,
-                            "legendFormat": "{{pod}}",
-                            "range": true,
-                            "refId": "A"
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "A"
-                      }
-                    }
-                  ],
-                  "queryOptions": {},
-                  "transformations": []
-                }
-              },
-              "description": "Request 1 core, no CPU limit. Heavy builds run on daddy, not here.",
-              "id": 15,
-              "links": [],
-              "title": "Runner pod CPU",
-              "vizConfig": {
-                "group": "timeseries",
-                "kind": "VizConfig",
-                "spec": {
-                  "fieldConfig": {
-                    "defaults": {
-                      "color": {
-                        "mode": "palette-classic"
-                      },
-                      "custom": {
-                        "axisSoftMin": 0,
-                        "drawStyle": "line",
-                        "fillOpacity": 10,
-                        "lineInterpolation": "linear",
-                        "lineWidth": 1,
-                        "showPoints": "never",
-                        "spanNulls": false
-                      },
-                      "unit": "cores"
-                    },
-                    "overrides": []
-                  },
-                  "options": {
-                    "legend": {
-                      "displayMode": "list",
-                      "placement": "bottom",
-                      "showLegend": true
-                    },
-                    "tooltip": {
-                      "mode": "multi",
-                      "sort": "desc"
-                    }
-                  }
-                },
-                "version": "13.2.3"
-              }
-            }
-          },
-          "pod_cpu_pressure": {
-            "kind": "Panel",
-            "spec": {
-              "data": {
-                "kind": "QueryGroup",
-                "spec": {
-                  "queries": [
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "expr": "max by (pod) (rate(container_pressure_cpu_waiting_seconds_total{namespace=\"arc-homelab\",container=\"runner\"}[$__rate_interval]))",
-                            "instant": false,
-                            "legendFormat": "{{pod}}",
-                            "range": true,
-                            "refId": "A"
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "A"
-                      }
-                    }
-                  ],
-                  "queryOptions": {},
-                  "transformations": []
-                }
-              },
-              "description": "Share of time some task in each runner pod waited for a CPU. High while the node's CPU pressure is high: the node is oversubscribed, not the pod limited (runner pods have no CPU limit).",
-              "id": 37,
-              "links": [],
-              "title": "Runner pod CPU pressure",
-              "vizConfig": {
-                "group": "timeseries",
-                "kind": "VizConfig",
-                "spec": {
-                  "fieldConfig": {
-                    "defaults": {
-                      "color": {
-                        "mode": "palette-classic"
-                      },
-                      "custom": {
-                        "axisSoftMin": 0,
-                        "drawStyle": "line",
-                        "fillOpacity": 0,
-                        "lineInterpolation": "linear",
-                        "lineWidth": 1,
-                        "showPoints": "never",
-                        "spanNulls": false
-                      },
-                      "min": 0,
-                      "unit": "percentunit"
-                    },
-                    "overrides": []
-                  },
-                  "options": {
-                    "legend": {
-                      "displayMode": "list",
-                      "placement": "bottom",
-                      "showLegend": true
-                    },
-                    "tooltip": {
-                      "mode": "multi",
-                      "sort": "desc"
-                    }
-                  }
-                },
-                "version": "13.2.3"
-              }
-            }
-          },
-          "pod_memory": {
-            "kind": "Panel",
-            "spec": {
-              "data": {
-                "kind": "QueryGroup",
-                "spec": {
-                  "queries": [
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"arc-homelab\",container=\"runner\"})",
-                            "instant": false,
-                            "legendFormat": "{{pod}}",
-                            "range": true,
-                            "refId": "A"
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "A"
-                      }
-                    }
-                  ],
-                  "queryOptions": {},
-                  "transformations": []
-                }
-              },
-              "description": "Working set per runner pod; request and limit come from the data values `runner.memoryGi` and `runner.memoryLimitGi`; repositories in `runner.memoryLimitGiByRepo` have a higher limit than the line shows.",
-              "id": 16,
-              "links": [],
-              "title": "Runner pod memory",
-              "vizConfig": {
-                "group": "timeseries",
-                "kind": "VizConfig",
-                "spec": {
-                  "fieldConfig": {
-                    "defaults": {
-                      "color": {
-                        "mode": "palette-classic"
-                      },
-                      "custom": {
-                        "axisSoftMin": 0,
-                        "drawStyle": "line",
-                        "fillOpacity": 10,
-                        "lineInterpolation": "linear",
-                        "lineWidth": 1,
-                        "showPoints": "never",
-                        "spanNulls": false,
-                        "thresholdsStyle": {
-                          "mode": "dashed"
-                        }
-                      },
-                      "thresholds": {
-                        "mode": "absolute",
-                        "steps": [
-                          {
-                            "color": "transparent",
-                            "value": null
-                          },
-                          {
-                            "color": "red",
-                            "value": 6442450944
-                          }
-                        ]
-                      },
-                      "unit": "bytes"
-                    },
-                    "overrides": []
-                  },
-                  "options": {
-                    "legend": {
-                      "displayMode": "list",
-                      "placement": "bottom",
-                      "showLegend": true
-                    },
-                    "tooltip": {
-                      "mode": "multi",
-                      "sort": "desc"
-                    }
-                  }
-                },
-                "version": "13.2.3"
-              }
-            }
-          },
-          "pod_memory_share": {
-            "kind": "Panel",
-            "spec": {
-              "data": {
-                "kind": "QueryGroup",
-                "spec": {
-                  "queries": [
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "expr": "max by (pod) (container_memory_working_set_bytes{namespace=\"arc-homelab\",container=\"runner\"} / (container_spec_memory_limit_bytes{namespace=\"arc-homelab\",container=\"runner\"} \u003e 0))",
-                            "instant": false,
-                            "legendFormat": "{{pod}}",
-                            "range": true,
-                            "refId": "A"
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "A"
-                      }
-                    }
-                  ],
-                  "queryOptions": {},
-                  "transformations": []
-                }
-              },
-              "description": "Working set of each runner pod as a share of its memory limit. HomelabRunnerPodMemoryNearLimit fires at the dashed line; at the limit the kernel OOM-kills inside the pod.",
-              "id": 36,
-              "links": [],
-              "title": "Runner pod memory / limit",
-              "vizConfig": {
-                "group": "timeseries",
-                "kind": "VizConfig",
-                "spec": {
-                  "fieldConfig": {
-                    "defaults": {
-                      "color": {
-                        "mode": "palette-classic"
-                      },
-                      "custom": {
-                        "axisSoftMin": 0,
-                        "drawStyle": "line",
-                        "fillOpacity": 10,
-                        "lineInterpolation": "linear",
-                        "lineWidth": 1,
-                        "showPoints": "never",
-                        "spanNulls": false,
-                        "thresholdsStyle": {
-                          "mode": "dashed"
-                        }
-                      },
-                      "min": 0,
-                      "thresholds": {
-                        "mode": "absolute",
-                        "steps": [
-                          {
-                            "color": "transparent",
-                            "value": null
-                          },
-                          {
-                            "color": "red",
-                            "value": 0.9
-                          }
-                        ]
-                      },
-                      "unit": "percentunit"
-                    },
-                    "overrides": []
-                  },
-                  "options": {
-                    "legend": {
-                      "displayMode": "list",
-                      "placement": "bottom",
-                      "showLegend": true
-                    },
-                    "tooltip": {
-                      "mode": "multi",
-                      "sort": "desc"
-                    }
-                  }
-                },
-                "version": "13.2.3"
-              }
-            }
-          },
-          "pods": {
-            "kind": "Panel",
-            "spec": {
-              "data": {
-                "kind": "QueryGroup",
-                "spec": {
-                  "queries": [
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "expr": "sum(kube_pod_status_phase{namespace=\"arc-homelab\",phase=~\"Pending|Running\"})",
-                            "instant": true,
-                            "legendFormat": "",
-                            "range": false,
-                            "refId": "A"
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "A"
-                      }
-                    }
-                  ],
-                  "queryOptions": {},
-                  "transformations": []
-                }
-              },
-              "description": "Runner and executor pods pending or running in arc-homelab, shared by all repositories.",
-              "id": 3,
-              "links": [],
-              "title": "Runner pods",
-              "vizConfig": {
-                "group": "stat",
-                "kind": "VizConfig",
-                "spec": {
-                  "fieldConfig": {
-                    "defaults": {
-                      "color": {
-                        "mode": "thresholds"
-                      },
-                      "noValue": "0",
-                      "thresholds": {
-                        "mode": "absolute",
-                        "steps": [
-                          {
-                            "color": "green",
-                            "value": null
-                          },
-                          {
-                            "color": "orange",
-                            "value": 40
-                          }
-                        ]
-                      }
-                    },
-                    "overrides": []
-                  },
-                  "options": {
-                    "colorMode": "background",
-                    "graphMode": "none",
-                    "justifyMode": "center",
-                    "orientation": "auto",
-                    "reduceOptions": {
-                      "calcs": [
-                        "lastNotNull"
-                      ],
-                      "fields": "",
-                      "values": false
-                    },
-                    "textMode": "value"
                   }
                 },
                 "version": "13.2.3"
@@ -2796,7 +4348,7 @@ data:
                 }
               },
               "description": "Pressure stall information: the share of time some task waited for the resource. This, not utilisation, shows CI builds, BuildKit and Jellyfin slowing each other down.",
-              "id": 22,
+              "id": 52,
               "links": [],
               "title": "Pressure",
               "vizConfig": {
@@ -2872,10 +4424,10 @@ data:
                   "transformations": []
                 }
               },
-              "description": "From GitHub assigning a job to the runner starting it: pod scheduling, image pull and runner registration. Each point is the mean of the jobs that started in that interval, exact rather than estimated from histogram buckets.",
-              "id": 10,
+              "description": "From GitHub assigning a job to a runner acquiring it: runner pod scheduling, image pull and runner registration. The executor's start comes after and is not part of it. Each point is the mean of the jobs acquired in that interval, exact rather than estimated from histogram buckets.",
+              "id": 13,
               "links": [],
-              "title": "Queue time",
+              "title": "Wait for a runner",
               "vizConfig": {
                 "group": "timeseries",
                 "kind": "VizConfig",
@@ -2947,7 +4499,7 @@ data:
                 }
               },
               "description": "CPU time charged to each systemd service, including its child cgroups.",
-              "id": 40,
+              "id": 45,
               "links": [],
               "title": "CPU by role",
               "vizConfig": {
@@ -3020,7 +4572,7 @@ data:
                 }
               },
               "description": "Block-device read and write throughput charged to each systemd service.",
-              "id": 42,
+              "id": 47,
               "links": [],
               "title": "Disk I/O by role",
               "vizConfig": {
@@ -3093,7 +4645,7 @@ data:
                 }
               },
               "description": "Working set charged to each systemd service.",
-              "id": 41,
+              "id": 46,
               "links": [],
               "title": "Memory by role",
               "vizConfig": {
@@ -3261,7 +4813,7 @@ data:
                 }
               },
               "description": "Busy and idle runners (as GitHub sees them) and runner pods that are still pending or failed, stacked. Desired comes from the listeners; max is the scale sets' maxRunners, drawn only once desired reaches 80 % of it.",
-              "id": 14,
+              "id": 39,
               "links": [],
               "title": "Runners",
               "vizConfig": {
@@ -3447,80 +4999,6 @@ data:
               }
             }
           },
-          "runners_fit": {
-            "kind": "Panel",
-            "spec": {
-              "data": {
-                "kind": "QueryGroup",
-                "spec": {
-                  "queries": [
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "expr": "min by (node) (floor(clamp_min((max by (node, resource) (kube_node_status_allocatable{resource=\"memory\"}) - sum by (node, resource) (kube_pod_container_resource_requests{resource=\"memory\"} and on(namespace, pod) (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1))) / $runner_memory_request, 0)) or floor(clamp_min((max by (node, resource) (kube_node_status_allocatable{resource=\"cpu\"}) - sum by (node, resource) (kube_pod_container_resource_requests{resource=\"cpu\"} and on(namespace, pod) (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1))) / $runner_cpu_request, 0)))",
-                            "instant": false,
-                            "legendFormat": "{{node}}",
-                            "range": true,
-                            "refId": "A"
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "A"
-                      }
-                    }
-                  ],
-                  "queryOptions": {},
-                  "transformations": []
-                }
-              },
-              "description": "Runner pods the scheduler could still place on each node: unrequested allocatable memory and CPU (requests of pending and running pods subtracted) divided by one runner pod's request, whichever is smaller. Runners wait with \"no node fits\" once every node shows 0.",
-              "id": 34,
-              "links": [],
-              "title": "Runner pods that still fit",
-              "vizConfig": {
-                "group": "timeseries",
-                "kind": "VizConfig",
-                "spec": {
-                  "fieldConfig": {
-                    "defaults": {
-                      "color": {
-                        "mode": "palette-classic"
-                      },
-                      "custom": {
-                        "axisSoftMin": 0,
-                        "drawStyle": "line",
-                        "fillOpacity": 0,
-                        "lineInterpolation": "stepAfter",
-                        "lineWidth": 1,
-                        "showPoints": "never",
-                        "spanNulls": false
-                      },
-                      "decimals": 0,
-                      "min": 0
-                    },
-                    "overrides": []
-                  },
-                  "options": {
-                    "legend": {
-                      "displayMode": "list",
-                      "placement": "bottom",
-                      "showLegend": true
-                    },
-                    "tooltip": {
-                      "mode": "multi",
-                      "sort": "desc"
-                    }
-                  }
-                },
-                "version": "13.2.3"
-              }
-            }
-          },
           "running": {
             "kind": "Panel",
             "spec": {
@@ -3552,7 +5030,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "",
+              "description": "Jobs a runner has acquired, as GitHub counts them: a job whose executor pod has not started yet counts here too.",
               "id": 1,
               "links": [],
               "title": "Running jobs",
@@ -3686,7 +5164,7 @@ data:
                 }
               },
               "description": "Runs seen in the time range, newest first. Start and duration come from the 20 s samples of the EphemeralRunner, so both are off by up to that much. The run id opens the run on GitHub.",
-              "id": 8,
+              "id": 10,
               "links": [],
               "title": "Job runs",
               "vizConfig": {
@@ -3829,7 +5307,7 @@ data:
                 }
               },
               "description": "systemd state on daddy: nix-daemon serves the CI's ssh-ng store (NIX_CI_STORE), buildkit the runners' buildx remote driver, kasha the LAN binary cache. Jellyfin shares the box.",
-              "id": 17,
+              "id": 41,
               "links": [],
               "title": "Services",
               "vizConfig": {
@@ -3928,7 +5406,7 @@ data:
                 }
               },
               "description": "The most stalled pod outside arc-homelab on each node: share of time some of its tasks waited for a CPU. Rising with the runner count means runners slow homelab services down.",
-              "id": 31,
+              "id": 36,
               "links": [],
               "title": "Service pods: CPU pressure",
               "vizConfig": {
@@ -4002,7 +5480,7 @@ data:
                 }
               },
               "description": "The most stalled pod outside arc-homelab on each node: share of time some of its tasks waited for memory.",
-              "id": 32,
+              "id": 37,
               "links": [],
               "title": "Service pods: memory pressure",
               "vizConfig": {
@@ -4098,7 +5576,7 @@ data:
                 }
               },
               "description": "Pods outside arc-homelab by the share of the time range some of their tasks waited for a CPU.",
-              "id": 33,
+              "id": 38,
               "links": [],
               "title": "Service pods that waited most",
               "vizConfig": {
@@ -4173,7 +5651,7 @@ data:
                 }
               },
               "description": "Connections sshd dropped before authentication: MaxStartups (too many unauthenticated connections at once) or PerSourcePenalties (a source address penalised for earlier failures). Runner pods reach daddy behind their node's IP, so one busy node shares a penalty.",
-              "id": 39,
+              "id": 50,
               "links": [],
               "title": "Refused SSH connections",
               "vizConfig": {
@@ -4250,7 +5728,7 @@ data:
                 }
               },
               "description": "One row per workflow job. Blue: a runner holds the job (EphemeralRunner objects through kube-state-metrics, sampled every 20 s). Green or red: the job finished in that step, from the listener's counters, so jobs shorter than a sample still show up.",
-              "id": 7,
+              "id": 9,
               "links": [],
               "title": "Job timeline",
               "vizConfig": {
@@ -4356,10 +5834,10 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Jobs GitHub assigned to a homelab scale set that no runner has picked up yet. HomelabRunnerJobsPending fires after 10 minutes above zero.",
+              "description": "Jobs GitHub assigned to a homelab scale set that no runner has acquired yet. HomelabRunnerJobsPending fires after 10 minutes above zero. A job waiting for its executor is not counted here.",
               "id": 2,
               "links": [],
-              "title": "Waiting jobs",
+              "title": "Waiting for a runner",
               "vizConfig": {
                 "group": "stat",
                 "kind": "VizConfig",
@@ -4420,15 +5898,15 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "(sum(kube_pod_status_unschedulable{namespace=\"arc-homelab\"}) or vector(0))",
+                            "expr": "clamp_min(sum(gha_assigned_jobs{repository=~\"$repository\"} - gha_running_jobs{repository=~\"$repository\"}) - sum(gha_controller_pending_ephemeral_runners{repository=~\"$repository\"}), 0)",
                             "instant": false,
-                            "legendFormat": "no node fits",
+                            "legendFormat": "no runner pod",
                             "range": true,
-                            "refId": "G"
+                            "refId": "A"
                           },
                           "version": "v0"
                         },
-                        "refId": "G"
+                        "refId": "A"
                       }
                     },
                     {
@@ -4439,9 +5917,9 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "clamp_min(sum(gha_controller_pending_ephemeral_runners{repository=~\"$repository\"}) - (sum(kube_pod_status_unschedulable{namespace=\"arc-homelab\"}) or vector(0)), 0)",
+                            "expr": "(sum(kube_pod_status_unschedulable{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-[a-z0-9]+\"}) or vector(0))",
                             "instant": false,
-                            "legendFormat": "pod starting",
+                            "legendFormat": "runner: no node fits",
                             "range": true,
                             "refId": "B"
                           },
@@ -4458,9 +5936,9 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "clamp_min(sum(gha_assigned_jobs{repository=~\"$repository\"} - gha_running_jobs{repository=~\"$repository\"}) - sum(gha_controller_pending_ephemeral_runners{repository=~\"$repository\"}), 0)",
+                            "expr": "clamp_min(sum(gha_controller_pending_ephemeral_runners{repository=~\"$repository\"}) - (sum(kube_pod_status_unschedulable{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-[a-z0-9]+\"}) or vector(0)), 0)",
                             "instant": false,
-                            "legendFormat": "other",
+                            "legendFormat": "runner starting",
                             "range": true,
                             "refId": "C"
                           },
@@ -4477,9 +5955,9 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "count(gha_assigned_jobs{repository=~\"$repository\"} \u003e= gha_max_runners{repository=~\"$repository\"}) or vector(0)",
+                            "expr": "(sum(kube_pod_status_unschedulable{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\"}) or vector(0))",
                             "instant": false,
-                            "legendFormat": "repos at maxRunners",
+                            "legendFormat": "executor: no node fits",
                             "range": true,
                             "refId": "D"
                           },
@@ -4496,9 +5974,9 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "sum(kube_pod_status_phase{namespace=\"arc-homelab\",phase=~\"Pending|Running\"})",
+                            "expr": "clamp_min((count(kube_pod_status_phase{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", phase=\"Pending\"} == 1) or vector(0)) - (sum(kube_pod_status_unschedulable{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\"}) or vector(0)), 0)",
                             "instant": false,
-                            "legendFormat": "pods used",
+                            "legendFormat": "executor starting",
                             "range": true,
                             "refId": "E"
                           },
@@ -4506,14 +5984,33 @@ data:
                         },
                         "refId": "E"
                       }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "expr": "count(gha_assigned_jobs{repository=~\"$repository\"} \u003e= gha_max_runners{repository=~\"$repository\"}) or vector(0)",
+                            "instant": false,
+                            "legendFormat": "repos at maxRunners",
+                            "range": true,
+                            "refId": "F"
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "F"
+                      }
                     }
                   ],
                   "queryOptions": {},
                   "transformations": []
                 }
               },
-              "description": "Jobs assigned to a runner but not running yet, stacked by cause: pods no node has room for (no node fits; all repositories, whatever the filter), other pending runner pods, so image pull or container start (pod starting), and the rest, waiting on GitHub or the listener (other). A scale set never runs more runners than its maxRunners: jobs beyond that wait without a pod, so the line \"repos at maxRunners\" counts the repositories whose assigned jobs reach that cap. The pod lines cover all repositories; pods used counts runner and executor pods.",
-              "id": 27,
+              "description": "Jobs not running work yet, stacked by cause. Before a runner acquires the job: no runner pod yet (GitHub, the listener, or the scale set at maxRunners), runner pod with no node that fits, runner pod starting. After, while GitHub already counts the job as running: executor with no node that fits its memory request, executor starting. The line counts the repositories whose assigned jobs reach their maxRunners.",
+              "id": 16,
               "links": [],
               "title": "Why jobs wait",
               "vizConfig": {
@@ -4544,37 +6041,7 @@ data:
                       {
                         "matcher": {
                           "id": "byName",
-                          "options": "no node fits"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "dark-red",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "pod starting"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "yellow",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "other"
+                          "options": "no runner pod"
                         },
                         "properties": [
                           {
@@ -4589,28 +6056,58 @@ data:
                       {
                         "matcher": {
                           "id": "byName",
-                          "options": "pods used"
+                          "options": "runner: no node fits"
                         },
                         "properties": [
                           {
-                            "id": "custom.stacking",
+                            "id": "color",
                             "value": {
-                              "group": "A",
-                              "mode": "none"
+                              "fixedColor": "dark-red",
+                              "mode": "fixed"
                             }
-                          },
-                          {
-                            "id": "custom.fillOpacity",
-                            "value": 0
-                          },
-                          {
-                            "id": "custom.lineWidth",
-                            "value": 2
-                          },
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "runner starting"
+                        },
+                        "properties": [
                           {
                             "id": "color",
                             "value": {
-                              "fixedColor": "blue",
+                              "fixedColor": "yellow",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "executor: no node fits"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "red",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "executor starting"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "light-yellow",
                               "mode": "fixed"
                             }
                           }
@@ -4623,6 +6120,13 @@ data:
                         },
                         "properties": [
                           {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "purple",
+                              "mode": "fixed"
+                            }
+                          },
+                          {
                             "id": "custom.stacking",
                             "value": {
                               "group": "A",
@@ -4636,13 +6140,6 @@ data:
                           {
                             "id": "custom.lineWidth",
                             "value": 2
-                          },
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "purple",
-                              "mode": "fixed"
-                            }
                           }
                         ]
                       }
@@ -4680,7 +6177,6 @@ data:
                           "kind": "RowsLayoutRow",
                           "spec": {
                             "collapse": false,
-                            "hideHeader": true,
                             "layout": {
                               "kind": "GridLayout",
                               "spec": {
@@ -4693,7 +6189,7 @@ data:
                                         "name": "running"
                                       },
                                       "height": 4,
-                                      "width": 4,
+                                      "width": 3,
                                       "x": 0,
                                       "y": 0
                                     }
@@ -4706,8 +6202,8 @@ data:
                                         "name": "waiting"
                                       },
                                       "height": 4,
-                                      "width": 4,
-                                      "x": 4,
+                                      "width": 3,
+                                      "x": 3,
                                       "y": 0
                                     }
                                   },
@@ -4716,11 +6212,11 @@ data:
                                     "spec": {
                                       "element": {
                                         "kind": "ElementReference",
-                                        "name": "pods"
+                                        "name": "executor_waiting"
                                       },
                                       "height": 4,
-                                      "width": 4,
-                                      "x": 8,
+                                      "width": 3,
+                                      "x": 6,
                                       "y": 0
                                     }
                                   },
@@ -4732,8 +6228,8 @@ data:
                                         "name": "listeners"
                                       },
                                       "height": 4,
-                                      "width": 4,
-                                      "x": 12,
+                                      "width": 3,
+                                      "x": 9,
                                       "y": 0
                                     }
                                   },
@@ -4745,8 +6241,8 @@ data:
                                         "name": "completed"
                                       },
                                       "height": 4,
-                                      "width": 4,
-                                      "x": 16,
+                                      "width": 3,
+                                      "x": 12,
                                       "y": 0
                                     }
                                   },
@@ -4758,8 +6254,34 @@ data:
                                         "name": "failed"
                                       },
                                       "height": 4,
-                                      "width": 4,
-                                      "x": 20,
+                                      "width": 3,
+                                      "x": 15,
+                                      "y": 0
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "oom_jobs"
+                                      },
+                                      "height": 4,
+                                      "width": 3,
+                                      "x": 18,
+                                      "y": 0
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "incomplete"
+                                      },
+                                      "height": 4,
+                                      "width": 3,
+                                      "x": 21,
                                       "y": 0
                                     }
                                   }
@@ -4825,6 +6347,59 @@ data:
                                         "name": "completed_bars"
                                       },
                                       "height": 8,
+                                      "width": 12,
+                                      "x": 0,
+                                      "y": 0
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "jobs_by_repo"
+                                      },
+                                      "height": 8,
+                                      "width": 12,
+                                      "x": 12,
+                                      "y": 0
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "title": "Trends"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "title": "Overview"
+                }
+              },
+              {
+                "kind": "TabsLayoutTab",
+                "spec": {
+                  "layout": {
+                    "kind": "RowsLayout",
+                    "spec": {
+                      "rows": [
+                        {
+                          "kind": "RowsLayoutRow",
+                          "spec": {
+                            "collapse": false,
+                            "layout": {
+                              "kind": "GridLayout",
+                              "spec": {
+                                "items": [
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "queue_time"
+                                      },
+                                      "height": 8,
                                       "width": 8,
                                       "x": 0,
                                       "y": 0
@@ -4835,7 +6410,7 @@ data:
                                     "spec": {
                                       "element": {
                                         "kind": "ElementReference",
-                                        "name": "queue_time"
+                                        "name": "executor_start"
                                       },
                                       "height": 8,
                                       "width": 8,
@@ -4855,11 +6430,24 @@ data:
                                       "x": 16,
                                       "y": 0
                                     }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "waiting_why"
+                                      },
+                                      "height": 9,
+                                      "width": 24,
+                                      "x": 0,
+                                      "y": 8
+                                    }
                                   }
                                 ]
                               }
                             },
-                            "title": "Trends"
+                            "title": "Where jobs wait"
                           }
                         },
                         {
@@ -4892,7 +6480,7 @@ data:
                       ]
                     }
                   },
-                  "title": "Jobs"
+                  "title": "Latency"
                 }
               },
               {
@@ -4915,10 +6503,10 @@ data:
                                     "spec": {
                                       "element": {
                                         "kind": "ElementReference",
-                                        "name": "jobs_by_repo"
+                                        "name": "gate_cut"
                                       },
-                                      "height": 9,
-                                      "width": 12,
+                                      "height": 4,
+                                      "width": 6,
                                       "x": 0,
                                       "y": 0
                                     }
@@ -4928,11 +6516,11 @@ data:
                                     "spec": {
                                       "element": {
                                         "kind": "ElementReference",
-                                        "name": "runners"
+                                        "name": "gate_exceeded"
                                       },
-                                      "height": 9,
-                                      "width": 12,
-                                      "x": 12,
+                                      "height": 4,
+                                      "width": 5,
+                                      "x": 6,
                                       "y": 0
                                     }
                                   },
@@ -4941,18 +6529,44 @@ data:
                                     "spec": {
                                       "element": {
                                         "kind": "ElementReference",
-                                        "name": "waiting_why"
+                                        "name": "gate_oom"
                                       },
-                                      "height": 9,
-                                      "width": 24,
-                                      "x": 0,
-                                      "y": 9
+                                      "height": 4,
+                                      "width": 5,
+                                      "x": 11,
+                                      "y": 0
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "gate_runs"
+                                      },
+                                      "height": 4,
+                                      "width": 4,
+                                      "x": 16,
+                                      "y": 0
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "gate_complete"
+                                      },
+                                      "height": 4,
+                                      "width": 4,
+                                      "x": 20,
+                                      "y": 0
                                     }
                                   }
                                 ]
                               }
                             },
-                            "title": "Runners"
+                            "title": "Predictor gate (approximate)"
                           }
                         },
                         {
@@ -4968,7 +6582,47 @@ data:
                                     "spec": {
                                       "element": {
                                         "kind": "ElementReference",
-                                        "name": "pod_cpu"
+                                        "name": "job_keys"
+                                      },
+                                      "height": 10,
+                                      "width": 24,
+                                      "x": 0,
+                                      "y": 0
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "job_history"
+                                      },
+                                      "height": 9,
+                                      "width": 24,
+                                      "x": 0,
+                                      "y": 10
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "title": "Job keys"
+                          }
+                        },
+                        {
+                          "kind": "RowsLayoutRow",
+                          "spec": {
+                            "collapse": false,
+                            "layout": {
+                              "kind": "GridLayout",
+                              "spec": {
+                                "items": [
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "executor_memory_share"
                                       },
                                       "height": 8,
                                       "width": 12,
@@ -4981,7 +6635,7 @@ data:
                                     "spec": {
                                       "element": {
                                         "kind": "ElementReference",
-                                        "name": "pod_memory"
+                                        "name": "executor_memory"
                                       },
                                       "height": 8,
                                       "width": 12,
@@ -4994,7 +6648,7 @@ data:
                                     "spec": {
                                       "element": {
                                         "kind": "ElementReference",
-                                        "name": "pod_memory_share"
+                                        "name": "executor_cpu"
                                       },
                                       "height": 8,
                                       "width": 12,
@@ -5007,7 +6661,7 @@ data:
                                     "spec": {
                                       "element": {
                                         "kind": "ElementReference",
-                                        "name": "pod_cpu_pressure"
+                                        "name": "executor_cpu_pressure"
                                       },
                                       "height": 8,
                                       "width": 12,
@@ -5018,13 +6672,13 @@ data:
                                 ]
                               }
                             },
-                            "title": "Runner pods"
+                            "title": "Executors now"
                           }
                         }
                       ]
                     }
                   },
-                  "title": "Scale sets"
+                  "title": "Sizing"
                 }
               },
               {
@@ -5034,6 +6688,85 @@ data:
                     "kind": "RowsLayout",
                     "spec": {
                       "rows": [
+                        {
+                          "kind": "RowsLayoutRow",
+                          "spec": {
+                            "collapse": false,
+                            "layout": {
+                              "kind": "GridLayout",
+                              "spec": {
+                                "items": [
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "largest_fit"
+                                      },
+                                      "height": 8,
+                                      "width": 4,
+                                      "x": 0,
+                                      "y": 0
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "memory_free"
+                                      },
+                                      "height": 8,
+                                      "width": 10,
+                                      "x": 4,
+                                      "y": 0
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "memory_ci"
+                                      },
+                                      "height": 8,
+                                      "width": 10,
+                                      "x": 14,
+                                      "y": 0
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "memory_limits"
+                                      },
+                                      "height": 8,
+                                      "width": 12,
+                                      "x": 0,
+                                      "y": 8
+                                    }
+                                  },
+                                  {
+                                    "kind": "GridLayoutItem",
+                                    "spec": {
+                                      "element": {
+                                        "kind": "ElementReference",
+                                        "name": "oom_kills"
+                                      },
+                                      "height": 8,
+                                      "width": 12,
+                                      "x": 12,
+                                      "y": 8
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "title": "Room for executors"
+                          }
+                        },
                         {
                           "kind": "RowsLayoutRow",
                           "spec": {
@@ -5153,37 +6886,24 @@ data:
                                     "spec": {
                                       "element": {
                                         "kind": "ElementReference",
-                                        "name": "runners_fit"
+                                        "name": "runners"
                                       },
                                       "height": 8,
-                                      "width": 12,
+                                      "width": 24,
                                       "x": 0,
-                                      "y": 0
-                                    }
-                                  },
-                                  {
-                                    "kind": "GridLayoutItem",
-                                    "spec": {
-                                      "element": {
-                                        "kind": "ElementReference",
-                                        "name": "oom_kills"
-                                      },
-                                      "height": 8,
-                                      "width": 12,
-                                      "x": 12,
                                       "y": 0
                                     }
                                   }
                                 ]
                               }
                             },
-                            "title": "Capacity"
+                            "title": "Scale sets"
                           }
                         }
                       ]
                     }
                   },
-                  "title": "Nodes"
+                  "title": "Capacity"
                 }
               },
               {
@@ -5552,6 +7272,42 @@ data:
             }
           },
           {
+            "kind": "QueryVariable",
+            "spec": {
+              "allValue": ".*",
+              "allowCustomValue": false,
+              "current": {
+                "text": [
+                  "All"
+                ],
+                "value": [
+                  "$__all"
+                ]
+              },
+              "definition": "label_values(ci_job_memory_limit_bytes{repo=~\".+/($repository)\"}, job)",
+              "hide": "dontHide",
+              "includeAll": true,
+              "label": "Sizing job",
+              "multi": true,
+              "name": "ci_job",
+              "options": [],
+              "query": {
+                "group": "prometheus",
+                "kind": "DataQuery",
+                "spec": {
+                  "qryType": 1,
+                  "query": "label_values(ci_job_memory_limit_bytes{repo=~\".+/($repository)\"}, job)",
+                  "refId": "PrometheusVariableQueryEditor-VariableQuery"
+                },
+                "version": "v0"
+              },
+              "refresh": "onTimeRangeChanged",
+              "regex": "",
+              "skipUrlSync": false,
+              "sort": "alphabeticalAsc"
+            }
+          },
+          {
             "kind": "ConstantVariable",
             "spec": {
               "current": {
@@ -5561,32 +7317,6 @@ data:
               "hide": "hideVariable",
               "name": "daddy",
               "query": "192.168.0.101:9100",
-              "skipUrlSync": true
-            }
-          },
-          {
-            "kind": "ConstantVariable",
-            "spec": {
-              "current": {
-                "text": "3221225472",
-                "value": "3221225472"
-              },
-              "hide": "hideVariable",
-              "name": "runner_memory_request",
-              "query": "3221225472",
-              "skipUrlSync": true
-            }
-          },
-          {
-            "kind": "ConstantVariable",
-            "spec": {
-              "current": {
-                "text": "1.0",
-                "value": "1.0"
-              },
-              "hide": "hideVariable",
-              "name": "runner_cpu_request",
-              "query": "1.0",
               "skipUrlSync": true
             }
           }
