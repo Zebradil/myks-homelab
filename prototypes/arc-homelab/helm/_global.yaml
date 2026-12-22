@@ -1,5 +1,6 @@
 #@ load("@ytt:data", "data")
 #@ load("@ytt:base64", "base64")
+#@ load("@ytt:json", "json")
 #@ load("util.star", res="resources")
 
 #@ dv = data.values
@@ -8,6 +9,11 @@
 #@ if chart.startswith(a._.chartPrefix):
 #@ repo = chart[len(a._.chartPrefix):]
 #@ memory_limit_gi = {o.repo: o.memoryLimitGi for o in a.runner.memoryLimitGiByRepo}.get(repo, a.runner.memoryLimitGi)
+#@ job_size = res(a.runner.cpu, "{}Gi".format(a.runner.memoryGi), "{}Gi".format(memory_limit_gi))
+#@ job_meter_size = res("10m", "{}Mi".format(a._.jobMeterMemoryMi), "{}Mi".format(a._.jobMeterMemoryLimitMi))
+#@ relay = repo in a.workerRelay.repos
+#@ r = a.workerRelay.runner
+#@ relay_size = res(r.cpu, "{}Mi".format(r.memoryMi), "{}Mi".format(r.memoryLimitMi))
 #@ key_path = "/etc/nixci/id_ed25519"
 #@ nixci_store = "ssh-ng://nixci@{}?ssh-key={}&base64-ssh-public-host-key={}".format(a.daddyAddress, key_path, base64.encode(a.daddyHostKey))
 ---
@@ -32,7 +38,12 @@ listenerTemplate:
 template:
   spec:
     #! Jobs run untrusted code next to homelab services: no API access, no escalation.
-    automountServiceAccountToken: false
+    #! Under the relay they run in its executor pod, which gets no token; the relay
+    #! needs one to create that pod.
+    automountServiceAccountToken: #@ relay
+    #@ if relay:
+    serviceAccountName: worker-relay
+    #@ end
     priorityClassName: #@ a._.priorityClassName
     #! The memory limit exceeds the control-plane node's RAM: a job there starves
     #! the k3s server and takes the API and ingress down with it.
@@ -51,9 +62,11 @@ template:
         type: RuntimeDefault
       #! Gives the runner group read access to the mounted key.
       fsGroup: 1001
+    #@ if not relay:
     #! job-meter reads the runner container's cgroup through /proc/<pid>/root.
     #! Job processes can see and signal it, accepted for these allowlisted repositories.
     shareProcessNamespace: true
+    #@ end
     volumes:
       - name: nixci
         secret:
@@ -64,6 +77,7 @@ template:
         secret:
           secretName: #@ a._.buildkitSecretName
           defaultMode: 0440
+    #@ if not relay:
     initContainers:
       #! Native sidecar: outlives an OOM kill of the runner, and on the SIGTERM that
       #! follows the runner's exit it leaves the job's usage record in its
@@ -72,15 +86,16 @@ template:
         restartPolicy: Always
         image: #@ a.runner.image
         command: [job-meter]
-        resources: #@ res("10m", "{}Mi".format(a._.jobMeterMemoryMi), "{}Mi".format(a._.jobMeterMemoryLimitMi))
+        resources: #@ job_meter_size
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
             drop: [ALL]
+    #@ end
     containers:
       - name: runner
         #! Jobs mostly evaluate and wait on daddy; heavy builds run there.
-        resources: #@ res(a.runner.cpu, "{}Gi".format(a.runner.memoryGi), "{}Gi".format(memory_limit_gi))
+        resources: #@ relay_size if relay else job_size
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -96,6 +111,19 @@ template:
           #! certificate and CA are in /etc/buildkit.
           - name: BUILDKIT_HOST
             value: #@ "tcp://{}:{}".format(a.daddyAddress, a._.buildkitPort)
+          #@ if relay:
+          #! The executor copies this container's image, security context and
+          #! mounted volumes, and runs job-meter as its sidecar.
+          - name: WORKER_RELAY_MODE
+            value: executor
+          #! Asked for each job's executor size; on error or timeout the relay uses the fallback below.
+          - name: WORKER_RELAY_SIZER_URL
+            value: #@ "http://{}.{}.svc:8080".format(a._.runnerSizerName, a._.controllerNamespace)
+          - name: WORKER_RELAY_EXECUTOR_RESOURCES
+            value: #@ json.encode(job_size)
+          - name: WORKER_RELAY_METER_RESOURCES
+            value: #@ json.encode(job_meter_size)
+          #@ end
         volumeMounts:
           - name: nixci
             mountPath: /etc/nixci

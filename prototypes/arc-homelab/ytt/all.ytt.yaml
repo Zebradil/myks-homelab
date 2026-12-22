@@ -15,7 +15,17 @@
 #@     assert.fail("runner.memoryLimitGiByRepo: {} is not in repos".format(o.repo))
 #@   end
 #@ end
-#@ max_memory_limit_gi = max([a.runner.memoryLimitGi] + [o.memoryLimitGi for o in a.runner.memoryLimitGiByRepo])
+#@ for repo in a.workerRelay.repos:
+#@   if repo not in a.repos:
+#@     assert.fail("workerRelay.repos: {} is not in repos".format(repo))
+#@   end
+#@ end
+#! ARC labels runner pods with their scale set; executor pods lack the label.
+#@ relay_scale_sets = [a._.chartPrefix + r for r in a.workerRelay.repos]
+#@ relay_runners = {"matchExpressions": [
+#@   {"key": "actions.github.com/scale-set-name", "operator": "In", "values": relay_scale_sets},
+#@ ]}
+#@ relay_executors = {"matchLabels": {"app.kubernetes.io/name": "worker-relay-executor"}}
 
 ---
 apiVersion: v1
@@ -28,7 +38,7 @@ kind: Namespace
 metadata:
   name: #@ dv.myks.context.app
   labels:
-    #! Only runner pods live here (listeners run in the controller namespace).
+    #! Only runner and executor pods live here (listeners run in the controller namespace).
     pod-security.kubernetes.io/enforce: restricted
 ---
 apiVersion: v1
@@ -94,19 +104,154 @@ spec:
           protocol: TCP
         - port: #@ a._.buildkitPort
           protocol: TCP
+#@ if a.workerRelay.repos:
 ---
-#! Caps the pool across all repositories (maxRunners is per scale set).
-apiVersion: v1
-kind: ResourceQuota
+#! The executor's agent dials the relay in its runner pod. Only executors may:
+#! a runner pod can read every executor's relay token from its spec.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: runners
+  name: worker-relay-ingress
   namespace: #@ dv.myks.context.app
 spec:
-  hard:
-    pods: #@ str(a.maxRunners)
-    #! The quota counts limits; sized by the largest one plus the job-meter
-    #! sidecar, so maxRunners pods of any one repository fit.
-    limits.memory: #@ "{}Mi".format(a.maxRunners * (max_memory_limit_gi * 1024 + a._.jobMeterMemoryLimitMi))
+  podSelector: #@ relay_runners
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: #@ relay_executors
+      ports:
+        - port: 7171
+          protocol: TCP
+---
+#! runner-network blocks private ranges, which hold both API server addresses.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: worker-relay-api-server
+  namespace: #@ dv.myks.context.app
+spec:
+  podSelector: #@ relay_runners
+  policyTypes:
+    - Egress
+  egress:
+    #@ for s in a.workerRelay.apiServer:
+    - to:
+        - ipBlock:
+            cidr: #@ s.address + "/32"
+      ports:
+        - port: #@ s.port
+          protocol: TCP
+    #@ end
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: worker-relay-sizer
+  namespace: #@ dv.myks.context.app
+spec:
+  podSelector: #@ relay_runners
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: #@ a._.controllerNamespace
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: #@ a._.runnerSizerName
+      ports:
+        - port: 8080
+          protocol: TCP
+#@ end
+---
+#! Runner pods of workerRelay.repos run as this account to create their executors.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: worker-relay
+  namespace: #@ dv.myks.context.app
+---
+#! No delete: owner-reference GC removes an executor with its runner pod.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: worker-relay
+  namespace: #@ dv.myks.context.app
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [create, get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: worker-relay
+  namespace: #@ dv.myks.context.app
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: worker-relay
+subjects:
+  - kind: ServiceAccount
+    name: worker-relay
+    namespace: #@ dv.myks.context.app
+---
+#! pods/create lets the relay mount any Secret of the namespace, ARC's GitHub
+#! App credentials included: its pods get only the Secrets executors need and
+#! no service account token.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: worker-relay-executor
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+  matchConditions:
+    - name: created-by-relay
+      expression: #@ "request.userInfo.username == 'system:serviceaccount:{}:worker-relay'".format(dv.myks.context.app)
+  variables:
+    - name: allowed
+      expression: #@ "['{}', '{}']".format(a._.nixciSecretName, a._.buildkitSecretName)
+    - name: containers
+      expression: >-
+        object.spec.containers
+        + (has(object.spec.initContainers) ? object.spec.initContainers : [])
+  validations:
+    - expression: >-
+        !has(object.spec.volumes) || object.spec.volumes.all(v,
+          (!has(v.secret) || v.secret.secretName in variables.allowed) &&
+          (!has(v.projected) || v.projected.sources.all(s,
+            !has(s.serviceAccountToken) && (!has(s.secret) || s.secret.name in variables.allowed))))
+      message: executor volumes may mount only the nixci and buildkit Secrets, and no service account token
+    - expression: >-
+        variables.containers.all(c,
+          (!has(c.env) || c.env.all(e, !has(e.valueFrom) || !has(e.valueFrom.secretKeyRef)
+            || e.valueFrom.secretKeyRef.name in variables.allowed)) &&
+          (!has(c.envFrom) || c.envFrom.all(e, !has(e.secretRef) || e.secretRef.name in variables.allowed)))
+      message: executor env may reference only the nixci and buildkit Secrets
+    - expression: >-
+        has(object.spec.automountServiceAccountToken) && !object.spec.automountServiceAccountToken
+        && (!has(object.spec.serviceAccountName) || object.spec.serviceAccountName == 'default')
+      message: executor pods get no service account token
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: worker-relay-executor
+spec:
+  policyName: worker-relay-executor
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: #@ dv.myks.context.app
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -171,6 +316,10 @@ spec:
       containers:
         - name: #@ a._.runnerSizerName
           image: #@ a.runnerSizer.image
+          ports:
+            #! Serves /size to worker-relay.
+            - name: http
+              containerPort: 8080
           env:
             - name: RUNNER_SIZER_NAMESPACE
               value: #@ dv.myks.context.app
@@ -193,6 +342,19 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: #@ a._.runnerSizerName
+  namespace: #@ a._.controllerNamespace
+spec:
+  selector:
+    app.kubernetes.io/name: #@ a._.runnerSizerName
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
 ---
 #! Below every homelab service (priority 0): runners are evicted first under
 #! pressure and never evict anything themselves.
@@ -249,9 +411,8 @@ spec:
             summary: "Jobs for {{ $labels.repository }} wait for a homelab runner"
             description: >-
               {{ $value }} job(s) assigned to the homelab scale set have had no runner for 10 minutes. Either runner
-              pods cannot start (image pull, ResourceQuota `runners`, scheduling: check `kubectl -n arc-homelab get
-              ephemeralrunners,pods` and events) or more jobs are queued than the pool holds (maxRunners per
-              repository, ResourceQuota `runners` in total).
+              pods cannot start (image pull, scheduling: check `kubectl -n arc-homelab get ephemeralrunners,pods` and
+              events) or more jobs are queued than the pool holds (maxRunners per repository).
         - alert: HomelabRunnerNodeOOMKill
           expr: #@ "max by (node) (increase(node_vmstat_oom_kill[10m])" + node_join + ") > 0"
           labels:
