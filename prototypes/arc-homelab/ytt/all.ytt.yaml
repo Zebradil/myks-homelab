@@ -8,7 +8,8 @@
 #! Alert selectors. node-exporter series carry only the host's IP:port; the
 #! join names the Kubernetes node and leaves out daddy, which is not one.
 #@ node_join = ' * on(instance) group_left(node) max by (instance, node) (label_replace(kube_node_info, "instance", "$1:9100", "internal_ip", "(.*)"))'
-#@ runner = 'namespace="{}",container="runner"'.format(dv.myks.context.app)
+#! The job runs in the worker relay's executor pod, not in the runner pod.
+#@ executor = 'namespace="{}",container="executor"'.format(dv.myks.context.app)
 #@ daddy_store = 'instance="{}:9100",mountpoint="/nix/store"'.format(a.daddyAddress)
 #@ for o in a.runner.memoryLimitGiByRepo:
 #@   if o.repo not in a.repos:
@@ -413,6 +414,20 @@ spec:
               {{ $value }} job(s) assigned to the homelab scale set have had no runner for 10 minutes. Either runner
               pods cannot start (image pull, scheduling: check `kubectl -n arc-homelab get ephemeralrunners,pods` and
               events) or more jobs are queued than the pool holds (maxRunners per repository).
+        - alert: HomelabRunnerExecutorPending
+          #! GitHub counts the job as running once the runner acquired it, so
+          #! HomelabRunnerJobsPending misses a job waiting for its executor.
+          expr: #@ 'max by (pod) (kube_pod_status_phase{namespace="' + dv.myks.context.app + '", pod=~".+-exec-.+", phase="Pending"}) > 0'
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Executor pod {{ $labels.pod }} has not started for 10 minutes"
+            description: >-
+              The worker relay acquired the job and created {{ $labels.pod }}, which is still pending: no node has room for
+              its memory request, or its image does not pull. The relay fails the job when the executor has not
+              started within WORKER_RELAY_START_TIMEOUT (30 minutes). Check `kubectl -n arc-homelab describe pod
+              {{ $labels.pod }}` and the Capacity tab of the Homelab runners dashboard.
         - alert: HomelabRunnerNodeOOMKill
           expr: #@ "max by (node) (increase(node_vmstat_oom_kill[10m])" + node_join + ") > 0"
           labels:
@@ -436,18 +451,18 @@ spec:
               minutes (PSI memory "some"): reclaim is slowing homelab services down. Check how many runner pods run
               there (`kubectl -n arc-homelab get pods -o wide`) and their memory on the Homelab runners dashboard.
         - alert: HomelabRunnerPodMemoryNearLimit
-          expr: #@ "max by (pod, node) (container_memory_working_set_bytes{" + runner + "} / (container_spec_memory_limit_bytes{" + runner + "} > 0)) >= 0.9"
-          #! Runner pods live for minutes.
+          expr: #@ "max by (pod, node) (container_memory_working_set_bytes{" + executor + "} / (container_spec_memory_limit_bytes{" + executor + "} > 0)) >= 0.9"
+          #! Executor pods live for minutes.
           for: 1m
           labels:
             severity: warning
           annotations:
-            summary: "Runner pod {{ $labels.pod }} is close to its memory limit"
+            summary: "Executor pod {{ $labels.pod }} is close to its memory limit"
             description: >-
               {{ $labels.pod }} on {{ $labels.node }} uses {{ $value | humanizePercentage }} of its memory limit; at the
               limit the kernel OOM-kills inside the pod and the job usually fails. If this repeats, find the job (the pod name
-              carries the repository) and raise its limit (`runner.memoryLimitGiByRepo`) or move the heavy step to
-              daddy.
+              carries the repository, the Sizing tab of the Homelab runners dashboard its history) and raise its limit
+              (`runner.memoryLimitGiByRepo`) or move the heavy step to daddy.
         - alert: HomelabBuilderStoreLowSpace
           expr: #@ "node_filesystem_avail_bytes{" + daddy_store + "} / node_filesystem_size_bytes{" + daddy_store + "} < 0.15"
           for: 15m

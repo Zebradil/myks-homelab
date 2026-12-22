@@ -17,6 +17,14 @@ spec:
           for: 10m
           labels:
             severity: warning
+        - alert: HomelabRunnerExecutorPending
+          annotations:
+            description: 'The worker relay acquired the job and created {{ $labels.pod }}, which is still pending: no node has room for its memory request, or its image does not pull. The relay fails the job when the executor has not started within WORKER_RELAY_START_TIMEOUT (30 minutes). Check `kubectl -n arc-homelab describe pod {{ $labels.pod }}` and the Capacity tab of the Homelab runners dashboard.'
+            summary: Executor pod {{ $labels.pod }} has not started for 10 minutes
+          expr: max by (pod) (kube_pod_status_phase{namespace="arc-homelab", pod=~".+-exec-.+", phase="Pending"}) > 0
+          for: 10m
+          labels:
+            severity: warning
         - alert: HomelabRunnerNodeOOMKill
           annotations:
             description: The kernel on {{ $labels.node }} killed {{ $value | humanize }} process(es) for lack of memory in the last 10 minutes. Runner pods request less memory than their limit, so several busy ones can overcommit a node. Check the victims (`kubectl get events -A --field-selector reason=SystemOOM`, `journalctl -k -g 'Killed process'` on the node) and the Nodes tab of the Homelab runners dashboard.
@@ -34,9 +42,9 @@ spec:
             severity: warning
         - alert: HomelabRunnerPodMemoryNearLimit
           annotations:
-            description: '{{ $labels.pod }} on {{ $labels.node }} uses {{ $value | humanizePercentage }} of its memory limit; at the limit the kernel OOM-kills inside the pod and the job usually fails. If this repeats, find the job (the pod name carries the repository) and raise its limit (`runner.memoryLimitGiByRepo`) or move the heavy step to daddy.'
-            summary: Runner pod {{ $labels.pod }} is close to its memory limit
-          expr: max by (pod, node) (container_memory_working_set_bytes{namespace="arc-homelab",container="runner"} / (container_spec_memory_limit_bytes{namespace="arc-homelab",container="runner"} > 0)) >= 0.9
+            description: '{{ $labels.pod }} on {{ $labels.node }} uses {{ $value | humanizePercentage }} of its memory limit; at the limit the kernel OOM-kills inside the pod and the job usually fails. If this repeats, find the job (the pod name carries the repository, the Sizing tab of the Homelab runners dashboard its history) and raise its limit (`runner.memoryLimitGiByRepo`) or move the heavy step to daddy.'
+            summary: Executor pod {{ $labels.pod }} is close to its memory limit
+          expr: max by (pod, node) (container_memory_working_set_bytes{namespace="arc-homelab",container="executor"} / (container_spec_memory_limit_bytes{namespace="arc-homelab",container="executor"} > 0)) >= 0.9
           for: 1m
           labels:
             severity: warning
