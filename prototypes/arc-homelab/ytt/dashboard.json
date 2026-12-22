@@ -2126,7 +2126,7 @@
         "spec": {
           "id": 18,
           "title": "Reserved memory cut",
-          "description": "1 − recommended ÷ applied memory limit, weighted by job duration (GiB·s), over the jobs that got a recommendation. Each job key's mean limit stands in for its per-run limit. The gate needs 30 %. Approximate: the recorded recommendations come from whichever rule runner-sizer ran at the time, so start the time range after the current rule's deploy; the gate replay over the raw records stays the authority. The playground is left out.",
+          "description": "1 − recommended ÷ applied memory limit, weighted by job duration (GiB·s), over the jobs that got a recommendation. Near 0 for runs at enforced sizes, where both limits are the same. Each job key's mean limit stands in for its per-run limit. The gate needs 30 %. Approximate: the recorded recommendations come from whichever rule runner-sizer ran at the time, so start the time range after the current rule's deploy; the gate replay over the raw records stays the authority. The playground is left out.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2528,7 +2528,7 @@
         "spec": {
           "id": 23,
           "title": "Job keys",
-          "description": "Per job key (repository, workflow, job display name), from runner-sizer's records over the selected time range. Max used: the largest working set of a run; Limit: the memory limit of the last run; Recommended and Rec. CPU: runner-sizer's last recommendation, a shadow figure until it is enforced; Exceeded: runs whose working set outgrew the recommendation, or OOM-killed at a limit no lower than it.",
+          "description": "Per job key (repository, workflow, job display name), from runner-sizer's records over the selected time range. Max used: the largest working set of a run; Limit: the memory limit of the last run; Recommended and Rec. CPU: runner-sizer's last recommendation; Exceeded: runs whose working set outgrew the recommendation, or OOM-killed at a limit no lower than it.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3213,7 +3213,7 @@
         "spec": {
           "id": 26,
           "title": "Executor memory",
-          "description": "Working set of each executor pod's job container. Its limit is the job's size: the configured fallback until runner-sizer's recommendations are enforced. Each line is one job, named by its repository and job; an executor kube-state-metrics never saw with its job keeps the pod name.",
+          "description": "Working set of each executor pod's job container. Its limit is the size runner-sizer gave the job: from its history, or the configured default without one. Each line is one job, named by its repository and job; an executor kube-state-metrics never saw with its job keeps the pod name.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3431,7 +3431,7 @@
         "spec": {
           "id": 29,
           "title": "Largest executor",
-          "description": "The most memory one more pod could request on any worker node now: allocatable minus the requests of every pending or running pod. Red: not even an executor of the configured size fits, so the next one waits. Orange: it fits, runner-sizer's largest recommendation (9 GiB) does not. Green: both fit.",
+          "description": "The most memory one more pod could request on any worker node now: allocatable minus the requests of every pending or running pod. Red: not even an executor of the default size fits, so the next one waits. Orange: it fits, runner-sizer's largest recommendation (9 GiB) does not. Green: both fit.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3516,7 +3516,7 @@
         "spec": {
           "id": 30,
           "title": "Memory free for executors",
-          "description": "Unrequested allocatable memory on each worker node (the control plane takes no runners). An executor starts only on a node with room for its whole memory request. Dashed: the configured executor request, and 9 GiB, runner-sizer's largest recommendation.",
+          "description": "Unrequested allocatable memory on each worker node (the control plane takes no runners). An executor starts only on a node with room for its whole memory request. Dashed: the request of a job without history, and 9 GiB, runner-sizer's largest recommendation.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3720,7 +3720,7 @@
         "spec": {
           "id": 32,
           "title": "Memory limits / allocatable",
-          "description": "Memory limits of the pending and running pods on each worker node as a share of its allocatable memory. Above 1 (dashed) the pods can together use more than the node has: fallback-sized executors request less than their limit, so busy ones can drive the node into OOM kills. Pods without a limit count nothing.",
+          "description": "Memory limits of the pending and running pods on each worker node as a share of its allocatable memory. Above 1 (dashed) the pods can together use more than the node has: executors request their whole limit, so the excess comes from other pods or from executors at the relay's own fallback size. Pods without a limit count nothing.",
           "links": [],
           "data": {
             "kind": "QueryGroup",

@@ -37,11 +37,11 @@
 #@   end
 #@ end
 #@ elements = dash["spec"]["elements"]
-#! Thresholds cannot use variables. Step 1 is the executor's configured memory
-#! request, its size until runner-sizer's recommendations are enforced; step 2,
-#! 9 GiB, is runner-sizer's memCap and stays in the JSON.
+#! Thresholds cannot use variables. Step 1 is the memory request of a job
+#! without history, which is its whole limit; step 2, 9 GiB, is runner-sizer's
+#! memCap and stays in the JSON.
 #@ for name in ["largest_fit", "memory_free"]:
-#@   elements[name]["spec"]["vizConfig"]["spec"]["fieldConfig"]["defaults"]["thresholds"]["steps"][1]["value"] = a.runner.memoryGi * gib
+#@   elements[name]["spec"]["vizConfig"]["spec"]["fieldConfig"]["defaults"]["thresholds"]["steps"][1]["value"] = a.runner.memoryLimitGi * gib
 #@ end
 
 --- #@ gen_dashboard_obj("arc-homelab-dashboard", dash)

@@ -24,6 +24,8 @@ spec:
               value: arc-homelab
             - name: RUNNER_SIZER_IMPORT_URL
               value: http://vmagent-vmks.vmks.svc:8429/api/v1/import/prometheus
+            - name: RUNNER_SIZER_APPLY_RECOMMENDED
+              value: "true"
             - name: RUNNER_SIZER_DEFAULT_MEMORY_LIMIT
               value: 6Gi
             - name: RUNNER_SIZER_DEFAULT_MEMORY_REQUEST
