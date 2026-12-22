@@ -6,10 +6,6 @@
 #@ a = data.values.application
 #@ gib = 1024 * 1024 * 1024
 
-#@ def cores(quantity):
-#@   return int(quantity[:-1]) / 1000.0 if quantity.endswith("m") else float(quantity)
-#@ end
-
 #! Grafana drops the whole panel when two of its queries share a refId; a
 #! copied query easily keeps the inner one.
 #@ def check_ref_ids(dash):
@@ -29,8 +25,6 @@
 #! still imports on its own.
 #@ constants = {
 #@   "daddy": a.daddyAddress + ":9100",
-#@   "runner_memory_request": str(a.runner.memoryGi * gib),
-#@   "runner_cpu_request": str(cores(a.runner.cpu)),
 #@ }
 
 #@ dash = json.decode(data.read("dashboard.json"))
@@ -43,8 +37,11 @@
 #@   end
 #@ end
 #@ elements = dash["spec"]["elements"]
-#! Thresholds cannot use variables.
-#@ elements["pod_memory"]["spec"]["vizConfig"]["spec"]["fieldConfig"]["defaults"]["thresholds"]["steps"][1]["value"] = a.runner.memoryLimitGi * gib
-#@ elements["pods"]["spec"]["vizConfig"]["spec"]["fieldConfig"]["defaults"]["thresholds"]["steps"][1]["value"] = int(0.8 * a.maxRunners)
+#! Thresholds cannot use variables. Step 1 is the executor's configured memory
+#! request, its size until runner-sizer's recommendations are enforced; step 2,
+#! 9 GiB, is runner-sizer's memCap and stays in the JSON.
+#@ for name in ["largest_fit", "memory_free"]:
+#@   elements[name]["spec"]["vizConfig"]["spec"]["fieldConfig"]["defaults"]["thresholds"]["steps"][1]["value"] = a.runner.memoryGi * gib
+#@ end
 
 --- #@ gen_dashboard_obj("arc-homelab-dashboard", dash)
