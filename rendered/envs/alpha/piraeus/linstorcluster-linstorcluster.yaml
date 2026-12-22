@@ -5,6 +5,86 @@ metadata:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
   name: linstorcluster
 spec:
+  affinityController:
+    podTemplate:
+      spec:
+        containers:
+          - name: linstor-affinity-controller
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+  controller:
+    podTemplate:
+      spec:
+        containers:
+          - name: linstor-controller
+            resources:
+              requests:
+                cpu: 100m
+                memory: 1280Mi
+  csiController:
+    podTemplate:
+      spec:
+        containers:
+          - name: linstor-csi
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+          - name: csi-attacher
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+          - name: csi-livenessprobe
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+          - name: csi-provisioner
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+          - name: csi-snapshotter
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+          - name: csi-resizer
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+  csiNode:
+    podTemplate:
+      spec:
+        containers:
+          - name: linstor-csi
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+          - name: csi-node-driver-registrar
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+          - name: csi-livenessprobe
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+  highAvailabilityController:
+    podTemplate:
+      spec:
+        containers:
+          - name: ha-controller
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
   internalTLS:
     certManager:
       kind: Issuer
