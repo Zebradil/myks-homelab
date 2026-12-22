@@ -843,9 +843,9 @@ data:
                   },
                   "options": {
                     "legend": {
-                      "displayMode": "hidden",
+                      "displayMode": "list",
                       "placement": "bottom",
-                      "showLegend": true
+                      "showLegend": false
                     },
                     "tooltip": {
                       "mode": "multi",
@@ -916,9 +916,9 @@ data:
                   },
                   "options": {
                     "legend": {
-                      "displayMode": "hidden",
+                      "displayMode": "list",
                       "placement": "bottom",
-                      "showLegend": true
+                      "showLegend": false
                     },
                     "tooltip": {
                       "mode": "multi",
@@ -989,9 +989,9 @@ data:
                   },
                   "options": {
                     "legend": {
-                      "displayMode": "hidden",
+                      "displayMode": "list",
                       "placement": "bottom",
-                      "showLegend": true
+                      "showLegend": false
                     },
                     "tooltip": {
                       "mode": "multi",
@@ -1078,9 +1078,9 @@ data:
                   },
                   "options": {
                     "legend": {
-                      "displayMode": "hidden",
+                      "displayMode": "list",
                       "placement": "bottom",
-                      "showLegend": true
+                      "showLegend": false
                     },
                     "tooltip": {
                       "mode": "multi",
@@ -1476,7 +1476,7 @@ data:
               "description": "Share of runs with a job-meter record (working set, CPU, duration). Runs without one size nothing and count in no figure but OOM kills.",
               "id": 22,
               "links": [],
-              "title": "Complete records",
+              "title": "Complete",
               "vizConfig": {
                 "group": "stat",
                 "kind": "VizConfig",
@@ -1642,7 +1642,7 @@ data:
               "description": "Runs whose working set outgrew the limit recommended for them, or that were OOM-killed at a limit no lower than it: each would have been OOM-killed with the recommendation applied. The gate needs 0. Approximate: the recorded recommendations come from whichever rule runner-sizer ran at the time, so start the time range after the current rule's deploy; the gate replay over the raw records stays the authority. The playground is left out.",
               "id": 19,
               "links": [],
-              "title": "Runs above recommendation",
+              "title": "Exceeded runs",
               "vizConfig": {
                 "group": "stat",
                 "kind": "VizConfig",
@@ -1722,7 +1722,7 @@ data:
               "description": "Runs OOM-killed at the size they actually ran with: the baseline the recommendation must not be worse than. The playground is left out.",
               "id": 20,
               "links": [],
-              "title": "OOM kills at applied sizes",
+              "title": "OOM baseline",
               "vizConfig": {
                 "group": "stat",
                 "kind": "VizConfig",
@@ -1802,7 +1802,7 @@ data:
               "description": "Runs runner-sizer recommended a size for over the selected time range; the figures to the left rest on them. The playground is left out.",
               "id": 21,
               "links": [],
-              "title": "Runs with a recommendation",
+              "title": "Runs",
               "vizConfig": {
                 "group": "stat",
                 "kind": "VizConfig",
@@ -2295,15 +2295,15 @@ data:
                             "workflow": 1
                           },
                           "renameByName": {
-                            "Value #applied": "Applied limit",
-                            "Value #cpu": "Recommended CPU",
+                            "Value #applied": "Limit",
+                            "Value #cpu": "Rec. CPU",
                             "Value #dur": "Mean duration",
-                            "Value #exceeded": "Above recommendation",
+                            "Value #exceeded": "Exceeded",
                             "Value #oom": "OOM kills",
-                            "Value #rec": "Recommended limit",
+                            "Value #rec": "Recommended",
                             "Value #runs": "Runs",
-                            "Value #share": "Max ÷ applied",
-                            "Value #ws": "Max working set",
+                            "Value #share": "Used ÷ limit",
+                            "Value #ws": "Max used",
                             "job": "Job",
                             "repo": "Repository",
                             "workflow": "Workflow"
@@ -2314,7 +2314,7 @@ data:
                   ]
                 }
               },
-              "description": "Per job key (repository, workflow, job display name), from runner-sizer's records over the selected time range: the largest working set against the limit the last run got and the last recommendation. Recommended limit is the shadow figure; executors keep their configured size until it is enforced.",
+              "description": "Per job key (repository, workflow, job display name), from runner-sizer's records over the selected time range. Max used: the largest working set of a run; Limit: the memory limit of the last run; Recommended and Rec. CPU: runner-sizer's last recommendation, a shadow figure until it is enforced; Exceeded: runs whose working set outgrew the recommendation, or OOM-killed at a limit no lower than it.",
               "id": 23,
               "links": [],
               "title": "Job keys",
@@ -2324,13 +2324,16 @@ data:
                 "spec": {
                   "fieldConfig": {
                     "defaults": {
+                      "custom": {
+                        "minWidth": 80
+                      },
                       "decimals": 0
                     },
                     "overrides": [
                       {
                         "matcher": {
                           "id": "byRegexp",
-                          "options": "Max working set|Applied limit|Recommended limit"
+                          "options": "^(Max used|Limit|Recommended)$"
                         },
                         "properties": [
                           {
@@ -2346,7 +2349,7 @@ data:
                       {
                         "matcher": {
                           "id": "byName",
-                          "options": "Max ÷ applied"
+                          "options": "Used ÷ limit"
                         },
                         "properties": [
                           {
@@ -2412,7 +2415,7 @@ data:
                       {
                         "matcher": {
                           "id": "byName",
-                          "options": "Above recommendation"
+                          "options": "Exceeded"
                         },
                         "properties": [
                           {
@@ -2443,7 +2446,7 @@ data:
                       {
                         "matcher": {
                           "id": "byName",
-                          "options": "Recommended CPU"
+                          "options": "Rec. CPU"
                         },
                         "properties": [
                           {
@@ -2461,6 +2464,42 @@ data:
                           {
                             "id": "unit",
                             "value": "dtdurations"
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "Repository"
+                        },
+                        "properties": [
+                          {
+                            "id": "custom.width",
+                            "value": 130
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "Workflow"
+                        },
+                        "properties": [
+                          {
+                            "id": "custom.width",
+                            "value": 110
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "Job"
+                        },
+                        "properties": [
+                          {
+                            "id": "custom.width",
+                            "value": 200
                           }
                         ]
                       }
@@ -2883,7 +2922,7 @@ data:
               "description": "The most memory one more pod could request on any worker node now: allocatable minus the requests of every pending or running pod. Red: not even an executor of the configured size fits, so the next one waits. Orange: it fits, runner-sizer's largest recommendation (9 GiB) does not. Green: both fit.",
               "id": 29,
               "links": [],
-              "title": "Largest executor that fits",
+              "title": "Largest executor",
               "vizConfig": {
                 "group": "stat",
                 "kind": "VizConfig",
@@ -6107,7 +6146,7 @@ data:
                           {
                             "id": "color",
                             "value": {
-                              "fixedColor": "light-yellow",
+                              "fixedColor": "light-blue",
                               "mode": "fixed"
                             }
                           }
@@ -6189,7 +6228,7 @@ data:
                                         "name": "running"
                                       },
                                       "height": 4,
-                                      "width": 3,
+                                      "width": 6,
                                       "x": 0,
                                       "y": 0
                                     }
@@ -6202,8 +6241,8 @@ data:
                                         "name": "waiting"
                                       },
                                       "height": 4,
-                                      "width": 3,
-                                      "x": 3,
+                                      "width": 6,
+                                      "x": 6,
                                       "y": 0
                                     }
                                   },
@@ -6215,8 +6254,8 @@ data:
                                         "name": "executor_waiting"
                                       },
                                       "height": 4,
-                                      "width": 3,
-                                      "x": 6,
+                                      "width": 6,
+                                      "x": 12,
                                       "y": 0
                                     }
                                   },
@@ -6228,8 +6267,8 @@ data:
                                         "name": "listeners"
                                       },
                                       "height": 4,
-                                      "width": 3,
-                                      "x": 9,
+                                      "width": 6,
+                                      "x": 18,
                                       "y": 0
                                     }
                                   },
@@ -6241,9 +6280,9 @@ data:
                                         "name": "completed"
                                       },
                                       "height": 4,
-                                      "width": 3,
-                                      "x": 12,
-                                      "y": 0
+                                      "width": 6,
+                                      "x": 0,
+                                      "y": 4
                                     }
                                   },
                                   {
@@ -6254,9 +6293,9 @@ data:
                                         "name": "failed"
                                       },
                                       "height": 4,
-                                      "width": 3,
-                                      "x": 15,
-                                      "y": 0
+                                      "width": 6,
+                                      "x": 6,
+                                      "y": 4
                                     }
                                   },
                                   {
@@ -6267,9 +6306,9 @@ data:
                                         "name": "oom_jobs"
                                       },
                                       "height": 4,
-                                      "width": 3,
-                                      "x": 18,
-                                      "y": 0
+                                      "width": 6,
+                                      "x": 12,
+                                      "y": 4
                                     }
                                   },
                                   {
@@ -6280,9 +6319,9 @@ data:
                                         "name": "incomplete"
                                       },
                                       "height": 4,
-                                      "width": 3,
-                                      "x": 21,
-                                      "y": 0
+                                      "width": 6,
+                                      "x": 18,
+                                      "y": 4
                                     }
                                   }
                                 ]
@@ -6704,7 +6743,7 @@ data:
                                         "name": "largest_fit"
                                       },
                                       "height": 8,
-                                      "width": 4,
+                                      "width": 5,
                                       "x": 0,
                                       "y": 0
                                     }
@@ -6717,8 +6756,8 @@ data:
                                         "name": "memory_free"
                                       },
                                       "height": 8,
-                                      "width": 10,
-                                      "x": 4,
+                                      "width": 9,
+                                      "x": 5,
                                       "y": 0
                                     }
                                   },
