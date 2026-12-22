@@ -5,7 +5,7 @@ metadata:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
     actions.github.com/cleanup-manager-role-binding: homelab-znix-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-znix-gha-rs-manager
-    actions.github.com/values-hash: b404bc40e6ae1ef044c1407e2f09524cf473d9d68ca64652ba54d4f0c41c11a
+    actions.github.com/values-hash: 6b6f4b6b429ae6dae8cba997d6fad381f3931f04f74a50005938be9a4d989df
   labels:
     actions.github.com/scale-set-name: homelab-znix
     actions.github.com/scale-set-namespace: arc-homelab
@@ -65,6 +65,8 @@ spec:
               value: '{"limits":{"memory":"10Gi"},"requests":{"cpu":"1","memory":"3Gi"}}'
             - name: WORKER_RELAY_METER_RESOURCES
               value: '{"limits":{"memory":"64Mi"},"requests":{"cpu":"10m","memory":"32Mi"}}'
+            - name: WORKER_RELAY_START_TIMEOUT
+              value: 30m
           image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:c06950d982a71afbb3db3ba115d7067fdc2c18248c8ce18514308694e737a5b1
           name: runner
           resources:
