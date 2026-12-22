@@ -25,6 +25,8 @@
 #! still imports on its own.
 #@ constants = {
 #@   "daddy": a.daddyAddress + ":9100",
+#@   "default_limit": str(a.runner.memoryLimitGi * gib),
+#@   "default_limit_by_repo": " or ".join(['label_set(vector({}), "repo", "{}/{}")'.format(o.memoryLimitGi * gib, a.githubOwner.lower(), o.repo) for o in a.runner.memoryLimitGiByRepo]),
 #@ }
 
 #@ dash = json.decode(data.read("dashboard.json"))
