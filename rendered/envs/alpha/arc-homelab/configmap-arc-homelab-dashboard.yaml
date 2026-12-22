@@ -800,9 +800,9 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"}[$__rate_interval]))",
+                            "expr": "(label_replace(sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"}[$__rate_interval])), \"ephemeralrunner\", \"$1\", \"pod\", \"(.+)-exec-.+\") * on(ephemeralrunner) group_left(repository, job_display_name) max by (ephemeralrunner, repository, job_display_name) (max_over_time(arc_ephemeralrunner_job_info{namespace=\"arc-homelab\", job_display_name!=\"\"}[10m] offset -5m))) or (label_replace(label_replace(sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"}[$__rate_interval])), \"repository\", \"$1\", \"pod\", \"homelab-(.+)-runner-.+\"), \"job_display_name\", \"$1\", \"pod\", \"(.+)\") unless on(pod) (label_replace(sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"}[$__rate_interval])), \"ephemeralrunner\", \"$1\", \"pod\", \"(.+)-exec-.+\") * on(ephemeralrunner) group_left(repository, job_display_name) max by (ephemeralrunner, repository, job_display_name) (max_over_time(arc_ephemeralrunner_job_info{namespace=\"arc-homelab\", job_display_name!=\"\"}[10m] offset -5m))))",
                             "instant": false,
-                            "legendFormat": "{{pod}}",
+                            "legendFormat": "{{repository}} · {{job_display_name}}",
                             "range": true,
                             "refId": "A"
                           },
@@ -816,7 +816,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "CPU of each executor's job container. It requests the job's CPU size and has no CPU limit; heavy builds run on daddy.",
+              "description": "CPU of each executor's job container. It requests the job's CPU size and has no CPU limit; heavy builds run on daddy. Each line is one job, named by its repository and job; an executor kube-state-metrics never saw with its job keeps the pod name.",
               "id": 27,
               "links": [],
               "title": "Executor CPU",
@@ -872,9 +872,9 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "max by (pod) (rate(container_pressure_cpu_waiting_seconds_total{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"}[$__rate_interval]))",
+                            "expr": "(label_replace(max by (pod) (rate(container_pressure_cpu_waiting_seconds_total{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"}[$__rate_interval])), \"ephemeralrunner\", \"$1\", \"pod\", \"(.+)-exec-.+\") * on(ephemeralrunner) group_left(repository, job_display_name) max by (ephemeralrunner, repository, job_display_name) (max_over_time(arc_ephemeralrunner_job_info{namespace=\"arc-homelab\", job_display_name!=\"\"}[10m] offset -5m))) or (label_replace(label_replace(max by (pod) (rate(container_pressure_cpu_waiting_seconds_total{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"}[$__rate_interval])), \"repository\", \"$1\", \"pod\", \"homelab-(.+)-runner-.+\"), \"job_display_name\", \"$1\", \"pod\", \"(.+)\") unless on(pod) (label_replace(max by (pod) (rate(container_pressure_cpu_waiting_seconds_total{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"}[$__rate_interval])), \"ephemeralrunner\", \"$1\", \"pod\", \"(.+)-exec-.+\") * on(ephemeralrunner) group_left(repository, job_display_name) max by (ephemeralrunner, repository, job_display_name) (max_over_time(arc_ephemeralrunner_job_info{namespace=\"arc-homelab\", job_display_name!=\"\"}[10m] offset -5m))))",
                             "instant": false,
-                            "legendFormat": "{{pod}}",
+                            "legendFormat": "{{repository}} · {{job_display_name}}",
                             "range": true,
                             "refId": "A"
                           },
@@ -888,7 +888,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Share of time some task in each executor waited for a CPU. High together with the node's CPU pressure: the node is oversubscribed, not the pod limited.",
+              "description": "Share of time some task in each executor waited for a CPU. High together with the node's CPU pressure: the node is oversubscribed, not the pod limited. Each line is one job, named by its repository and job; an executor kube-state-metrics never saw with its job keeps the pod name.",
               "id": 28,
               "links": [],
               "title": "Executor CPU pressure",
@@ -945,9 +945,9 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"})",
+                            "expr": "(label_replace(sum by (pod) (container_memory_working_set_bytes{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"}), \"ephemeralrunner\", \"$1\", \"pod\", \"(.+)-exec-.+\") * on(ephemeralrunner) group_left(repository, job_display_name) max by (ephemeralrunner, repository, job_display_name) (max_over_time(arc_ephemeralrunner_job_info{namespace=\"arc-homelab\", job_display_name!=\"\"}[10m] offset -5m))) or (label_replace(label_replace(sum by (pod) (container_memory_working_set_bytes{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"}), \"repository\", \"$1\", \"pod\", \"homelab-(.+)-runner-.+\"), \"job_display_name\", \"$1\", \"pod\", \"(.+)\") unless on(pod) (label_replace(sum by (pod) (container_memory_working_set_bytes{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"}), \"ephemeralrunner\", \"$1\", \"pod\", \"(.+)-exec-.+\") * on(ephemeralrunner) group_left(repository, job_display_name) max by (ephemeralrunner, repository, job_display_name) (max_over_time(arc_ephemeralrunner_job_info{namespace=\"arc-homelab\", job_display_name!=\"\"}[10m] offset -5m))))",
                             "instant": false,
-                            "legendFormat": "{{pod}}",
+                            "legendFormat": "{{repository}} · {{job_display_name}}",
                             "range": true,
                             "refId": "A"
                           },
@@ -961,7 +961,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Working set of each executor pod's job container. Its limit is the job's size: the configured fallback until runner-sizer's recommendations are enforced.",
+              "description": "Working set of each executor pod's job container. Its limit is the job's size: the configured fallback until runner-sizer's recommendations are enforced. Each line is one job, named by its repository and job; an executor kube-state-metrics never saw with its job keeps the pod name.",
               "id": 26,
               "links": [],
               "title": "Executor memory",
@@ -1018,9 +1018,9 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "max by (pod) (container_memory_working_set_bytes{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"} / (container_spec_memory_limit_bytes{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"} \u003e 0))",
+                            "expr": "(label_replace(max by (pod) (container_memory_working_set_bytes{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"} / (container_spec_memory_limit_bytes{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"} \u003e 0)), \"ephemeralrunner\", \"$1\", \"pod\", \"(.+)-exec-.+\") * on(ephemeralrunner) group_left(repository, job_display_name) max by (ephemeralrunner, repository, job_display_name) (max_over_time(arc_ephemeralrunner_job_info{namespace=\"arc-homelab\", job_display_name!=\"\"}[10m] offset -5m))) or (label_replace(label_replace(max by (pod) (container_memory_working_set_bytes{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"} / (container_spec_memory_limit_bytes{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"} \u003e 0)), \"repository\", \"$1\", \"pod\", \"homelab-(.+)-runner-.+\"), \"job_display_name\", \"$1\", \"pod\", \"(.+)\") unless on(pod) (label_replace(max by (pod) (container_memory_working_set_bytes{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"} / (container_spec_memory_limit_bytes{namespace=\"arc-homelab\", pod=~\"homelab-($repository)-runner-.+-exec-.+\", container=\"executor\"} \u003e 0)), \"ephemeralrunner\", \"$1\", \"pod\", \"(.+)-exec-.+\") * on(ephemeralrunner) group_left(repository, job_display_name) max by (ephemeralrunner, repository, job_display_name) (max_over_time(arc_ephemeralrunner_job_info{namespace=\"arc-homelab\", job_display_name!=\"\"}[10m] offset -5m))))",
                             "instant": false,
-                            "legendFormat": "{{pod}}",
+                            "legendFormat": "{{repository}} · {{job_display_name}}",
                             "range": true,
                             "refId": "A"
                           },
@@ -1034,7 +1034,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Working set of each executor as a share of its memory limit. HomelabRunnerPodMemoryNearLimit fires at the dashed line; at the limit the kernel OOM-kills the job.",
+              "description": "Working set of each executor as a share of its memory limit. HomelabRunnerPodMemoryNearLimit fires at the dashed line; at the limit the kernel OOM-kills the job. Each line is one job, named by its repository and job; an executor kube-state-metrics never saw with its job keeps the pod name.",
               "id": 25,
               "links": [],
               "title": "Executor memory / limit",
