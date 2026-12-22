@@ -2642,7 +2642,7 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"used\"})",
+                            "expr": "sum(kube_pod_status_phase{namespace=\"arc-homelab\",phase=~\"Pending|Running\"})",
                             "instant": true,
                             "legendFormat": "",
                             "range": false,
@@ -2658,7 +2658,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Pods counted against the `runners` ResourceQuota, shared by all repositories.",
+              "description": "Runner and executor pods pending or running in arc-homelab, shared by all repositories.",
               "id": 3,
               "links": [],
               "title": "Runner pods",
@@ -3244,7 +3244,7 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "(clamp_max(sum(gha_max_runners{repository=~\"$repository\"}), scalar(sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"hard\"})))) and on() ((sum(gha_desired_runners{repository=~\"$repository\"})) \u003e= 0.8 * (clamp_max(sum(gha_max_runners{repository=~\"$repository\"}), scalar(sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"hard\"})))))",
+                            "expr": "(sum(gha_max_runners{repository=~\"$repository\"})) and on() ((sum(gha_desired_runners{repository=~\"$repository\"})) \u003e= 0.8 * (sum(gha_max_runners{repository=~\"$repository\"})))",
                             "instant": false,
                             "legendFormat": "max",
                             "range": true,
@@ -3260,7 +3260,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Busy and idle runners (as GitHub sees them) and runner pods that are still pending or failed, stacked. Desired comes from the listeners; max is the ceiling (the smaller of the scale sets' maxRunners and the pod quota), drawn only once desired reaches 80 % of it.",
+              "description": "Busy and idle runners (as GitHub sees them) and runner pods that are still pending or failed, stacked. Desired comes from the listeners; max is the scale sets' maxRunners, drawn only once desired reaches 80 % of it.",
               "id": 14,
               "links": [],
               "title": "Runners",
@@ -4420,25 +4420,6 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "sum(gha_controller_pending_ephemeral_runners{repository=~\"$repository\"}) * (sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"used\"}) \u003e= bool sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"hard\"}))",
-                            "instant": false,
-                            "legendFormat": "pod quota full",
-                            "range": true,
-                            "refId": "A"
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "A"
-                      }
-                    },
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
                             "expr": "(sum(kube_pod_status_unschedulable{namespace=\"arc-homelab\"}) or vector(0))",
                             "instant": false,
                             "legendFormat": "no node fits",
@@ -4458,7 +4439,7 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "clamp_min(sum(gha_controller_pending_ephemeral_runners{repository=~\"$repository\"}) * (1 - (sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"used\"}) \u003e= bool sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"hard\"}))) - (sum(kube_pod_status_unschedulable{namespace=\"arc-homelab\"}) or vector(0)), 0)",
+                            "expr": "clamp_min(sum(gha_controller_pending_ephemeral_runners{repository=~\"$repository\"}) - (sum(kube_pod_status_unschedulable{namespace=\"arc-homelab\"}) or vector(0)), 0)",
                             "instant": false,
                             "legendFormat": "pod starting",
                             "range": true,
@@ -4515,7 +4496,7 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"used\"})",
+                            "expr": "sum(kube_pod_status_phase{namespace=\"arc-homelab\",phase=~\"Pending|Running\"})",
                             "instant": false,
                             "legendFormat": "pods used",
                             "range": true,
@@ -4525,32 +4506,13 @@ data:
                         },
                         "refId": "E"
                       }
-                    },
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "expr": "(sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"hard\"})) and on() ((sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"used\"})) \u003e= 0.8 * (sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"hard\"})))",
-                            "instant": false,
-                            "legendFormat": "pod quota",
-                            "range": true,
-                            "refId": "F"
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "F"
-                      }
                     }
                   ],
                   "queryOptions": {},
                   "transformations": []
                 }
               },
-              "description": "Jobs assigned to a runner but not running yet, stacked by cause: runner pods pending while the namespace quota is full (pod quota full), runner pods no node has room for (no node fits; all repositories, whatever the filter), other pending runner pods, so image pull or container start (pod starting), and the rest, waiting on GitHub or the listener (other). A scale set never runs more runners than its maxRunners: jobs beyond that wait without a pod, so the line \"repos at maxRunners\" counts the repositories whose assigned jobs reach that cap. The pod lines cover all repositories; the quota line appears once pods used reach 80 % of it.",
+              "description": "Jobs assigned to a runner but not running yet, stacked by cause: pods no node has room for (no node fits; all repositories, whatever the filter), other pending runner pods, so image pull or container start (pod starting), and the rest, waiting on GitHub or the listener (other). A scale set never runs more runners than its maxRunners: jobs beyond that wait without a pod, so the line \"repos at maxRunners\" counts the repositories whose assigned jobs reach that cap. The pod lines cover all repositories; pods used counts runner and executor pods.",
               "id": 27,
               "links": [],
               "title": "Why jobs wait",
@@ -4589,21 +4551,6 @@ data:
                             "id": "color",
                             "value": {
                               "fixedColor": "dark-red",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "pod quota full"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "red",
                               "mode": "fixed"
                             }
                           }
@@ -4664,46 +4611,6 @@ data:
                             "id": "color",
                             "value": {
                               "fixedColor": "blue",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "pod quota"
-                        },
-                        "properties": [
-                          {
-                            "id": "custom.stacking",
-                            "value": {
-                              "group": "A",
-                              "mode": "none"
-                            }
-                          },
-                          {
-                            "id": "custom.fillOpacity",
-                            "value": 0
-                          },
-                          {
-                            "id": "custom.lineWidth",
-                            "value": 1
-                          },
-                          {
-                            "id": "custom.lineStyle",
-                            "value": {
-                              "dash": [
-                                4,
-                                6
-                              ],
-                              "fill": "dash"
-                            }
-                          },
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "red",
                               "mode": "fixed"
                             }
                           }

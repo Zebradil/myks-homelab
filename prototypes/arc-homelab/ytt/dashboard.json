@@ -283,7 +283,7 @@
         "spec": {
           "id": 3,
           "title": "Runner pods",
-          "description": "Pods counted against the `runners` ResourceQuota, shared by all repositories.",
+          "description": "Runner and executor pods pending or running in arc-homelab, shared by all repositories.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -299,7 +299,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"used\"})",
+                        "expr": "sum(kube_pod_status_phase{namespace=\"arc-homelab\",phase=~\"Pending|Running\"})",
                         "legendFormat": "",
                         "range": false,
                         "instant": true,
@@ -1604,7 +1604,7 @@
         "spec": {
           "id": 14,
           "title": "Runners",
-          "description": "Busy and idle runners (as GitHub sees them) and runner pods that are still pending or failed, stacked. Desired comes from the listeners; max is the ceiling (the smaller of the scale sets' maxRunners and the pod quota), drawn only once desired reaches 80 % of it.",
+          "description": "Busy and idle runners (as GitHub sees them) and runner pods that are still pending or failed, stacked. Desired comes from the listeners; max is the scale sets' maxRunners, drawn only once desired reaches 80 % of it.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1715,7 +1715,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "(clamp_max(sum(gha_max_runners{repository=~\"$repository\"}), scalar(sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"hard\"})))) and on() ((sum(gha_desired_runners{repository=~\"$repository\"})) >= 0.8 * (clamp_max(sum(gha_max_runners{repository=~\"$repository\"}), scalar(sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"hard\"})))))",
+                        "expr": "(sum(gha_max_runners{repository=~\"$repository\"})) and on() ((sum(gha_desired_runners{repository=~\"$repository\"})) >= 0.8 * (sum(gha_max_runners{repository=~\"$repository\"})))",
                         "legendFormat": "max",
                         "range": true,
                         "instant": false,
@@ -3246,31 +3246,12 @@
         "spec": {
           "id": 27,
           "title": "Why jobs wait",
-          "description": "Jobs assigned to a runner but not running yet, stacked by cause: runner pods pending while the namespace quota is full (pod quota full), runner pods no node has room for (no node fits; all repositories, whatever the filter), other pending runner pods, so image pull or container start (pod starting), and the rest, waiting on GitHub or the listener (other). A scale set never runs more runners than its maxRunners: jobs beyond that wait without a pod, so the line \"repos at maxRunners\" counts the repositories whose assigned jobs reach that cap. The pod lines cover all repositories; the quota line appears once pods used reach 80 % of it.",
+          "description": "Jobs assigned to a runner but not running yet, stacked by cause: pods no node has room for (no node fits; all repositories, whatever the filter), other pending runner pods, so image pull or container start (pod starting), and the rest, waiting on GitHub or the listener (other). A scale set never runs more runners than its maxRunners: jobs beyond that wait without a pod, so the line \"repos at maxRunners\" counts the repositories whose assigned jobs reach that cap. The pod lines cover all repositories; pods used counts runner and executor pods.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
             "spec": {
               "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "A",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "expr": "sum(gha_controller_pending_ephemeral_runners{repository=~\"$repository\"}) * (sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"used\"}) >= bool sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"hard\"}))",
-                        "legendFormat": "pod quota full",
-                        "range": true,
-                        "instant": false,
-                        "refId": "A"
-                      }
-                    }
-                  }
-                },
                 {
                   "kind": "PanelQuery",
                   "spec": {
@@ -3300,7 +3281,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "clamp_min(sum(gha_controller_pending_ephemeral_runners{repository=~\"$repository\"}) * (1 - (sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"used\"}) >= bool sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"hard\"}))) - (sum(kube_pod_status_unschedulable{namespace=\"arc-homelab\"}) or vector(0)), 0)",
+                        "expr": "clamp_min(sum(gha_controller_pending_ephemeral_runners{repository=~\"$repository\"}) - (sum(kube_pod_status_unschedulable{namespace=\"arc-homelab\"}) or vector(0)), 0)",
                         "legendFormat": "pod starting",
                         "range": true,
                         "instant": false,
@@ -3357,30 +3338,11 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"used\"})",
+                        "expr": "sum(kube_pod_status_phase{namespace=\"arc-homelab\",phase=~\"Pending|Running\"})",
                         "legendFormat": "pods used",
                         "range": true,
                         "instant": false,
                         "refId": "E"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "F",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "expr": "(sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"hard\"})) and on() ((sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"used\"})) >= 0.8 * (sum(kube_resourcequota{namespace=\"arc-homelab\",resourcequota=\"runners\",resource=\"pods\",type=\"hard\"})))",
-                        "legendFormat": "pod quota",
-                        "range": true,
-                        "instant": false,
-                        "refId": "F"
                       }
                     }
                   }
@@ -3445,21 +3407,6 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "pod quota full"
-                    },
-                    "properties": [
-                      {
-                        "id": "color",
-                        "value": {
-                          "mode": "fixed",
-                          "fixedColor": "red"
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": {
-                      "id": "byName",
                       "options": "pod starting"
                     },
                     "properties": [
@@ -3513,46 +3460,6 @@
                         "value": {
                           "mode": "fixed",
                           "fixedColor": "blue"
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": {
-                      "id": "byName",
-                      "options": "pod quota"
-                    },
-                    "properties": [
-                      {
-                        "id": "custom.stacking",
-                        "value": {
-                          "mode": "none",
-                          "group": "A"
-                        }
-                      },
-                      {
-                        "id": "custom.fillOpacity",
-                        "value": 0
-                      },
-                      {
-                        "id": "custom.lineWidth",
-                        "value": 1
-                      },
-                      {
-                        "id": "custom.lineStyle",
-                        "value": {
-                          "fill": "dash",
-                          "dash": [
-                            4,
-                            6
-                          ]
-                        }
-                      },
-                      {
-                        "id": "color",
-                        "value": {
-                          "mode": "fixed",
-                          "fixedColor": "red"
                         }
                       }
                     ]
