@@ -11,6 +11,90 @@ spec:
   #! Serves ReadWriteMany volumes over NFS; nothing here needs them.
   nfsServer:
     enabled: false
+  #! Requests for every component, which the operator ships without: memory about 1.25 times the 7-day maximum
+  #! working set, CPU near the p99 (measured 2026-12-22). Without them the scheduler counts none of this memory, so
+  #! CI pods could be packed onto a node as if it were free. No limits, so no component gains an OOM kill of its own.
+  #! The satellites' requests are in the LinstorSatelliteConfiguration "resources" below.
+  controller:
+    podTemplate:
+      spec:
+        containers:
+          - name: linstor-controller
+            resources:
+              requests:
+                cpu: 100m
+                memory: 1280Mi
+  csiController:
+    podTemplate:
+      spec:
+        containers:
+          - name: linstor-csi
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+          - name: csi-attacher
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+          - name: csi-livenessprobe
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+          - name: csi-provisioner
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+          - name: csi-snapshotter
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+          - name: csi-resizer
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+  csiNode:
+    podTemplate:
+      spec:
+        containers:
+          - name: linstor-csi
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+          - name: csi-node-driver-registrar
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+          - name: csi-livenessprobe
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+  highAvailabilityController:
+    podTemplate:
+      spec:
+        containers:
+          - name: ha-controller
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
+  affinityController:
+    podTemplate:
+      spec:
+        containers:
+          - name: linstor-affinity-controller
+            resources:
+              requests:
+                cpu: 10m
+                memory: 96Mi
   #! The satellites listen on the host network, so controller traffic uses TLS (port 3367) with a CA of its own
   #! (ytt/certificates.ytt.yaml). The znix firewall admits it only from cluster nodes.
   internalTLS:
@@ -50,6 +134,27 @@ spec:
   podTemplate:
     spec:
       hostNetwork: true
+
+---
+#! Requests for the satellites, sized as for the LinstorCluster's components above.
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  name: resources
+spec:
+  podTemplate:
+    spec:
+      containers:
+        - name: linstor-satellite
+          resources:
+            requests:
+              cpu: 300m
+              memory: 544Mi
+        - name: drbd-reactor
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
 
 ---
 apiVersion: piraeus.io/v1
