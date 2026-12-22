@@ -39,6 +39,10 @@ spec:
     extraArgs:
       storageNode: 'vmstorage-vmks-0.vmstorage-vmks.vmks.svc.cluster.local.:8401,vmstorage-vmks-long-0.vmstorage-vmks-long.vmks.svc.cluster.local.:8401'
       search.maxConcurrentRequests: '8'
+      #! vmagent writes the long-term metrics to both storages, so without this
+      #! every sample of their last 30 days comes back twice; 1ms merges only
+      #! samples with the same timestamp.
+      dedup.minScrapeInterval: 1ms
     #! A cache: rebuilt on demand, so node-local disk is enough.
     storage:
       volumeClaimTemplate:

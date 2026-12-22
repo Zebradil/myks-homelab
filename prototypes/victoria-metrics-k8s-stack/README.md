@@ -53,7 +53,8 @@ Grafana / vmalert / vmui
 `extraArgs.storageNode` listing both vmstorage StatefulSet pods. This single vmselect transparently unions data from
 both tiers at query time:
 
-- Querying `airgradient_co2[1y]` → short-term returns 30d, long-term returns 5y; vmselect merges them.
+- Querying `airgradient_co2[1y]` → short-term returns 30d, long-term returns 5y; vmselect merges them. Both tiers
+  hold the last 30 days, so `-dedup.minScrapeInterval=1ms` makes vmselect return each of those samples once.
 - Querying `container_cpu_usage_seconds_total[1h]` → only short-term has it (never written to long-term); long-term
   returns empty.
 
