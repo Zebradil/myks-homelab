@@ -1,0 +1,20 @@
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: resources
+spec:
+  podTemplate:
+    spec:
+      containers:
+        - name: linstor-satellite
+          resources:
+            requests:
+              cpu: 300m
+              memory: 544Mi
+        - name: drbd-reactor
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
