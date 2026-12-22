@@ -32,7 +32,7 @@ spec:
               value: "1"
             - name: RUNNER_SIZER_DEFAULT_MEMORY_LIMIT_BY_REPO
               value: Zebradil/znix=10Gi
-          image: oci.zebradil.dev/ghcr.io-cache/zebradil/runner-sizer@sha256:6fbb096ee2b30d14eca8070b2f178b5b93fe6f1ad3832bfed5bc770a873f350a
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/runner-sizer@sha256:3d9d5efe1ba5a7c2ab4bdeec312f146bf2994033c837e1b0e48ee8ad5d831736
           name: runner-sizer
           ports:
             - containerPort: 8080
