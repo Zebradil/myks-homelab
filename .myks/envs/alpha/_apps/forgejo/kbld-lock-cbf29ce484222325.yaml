@@ -1,0 +1,7 @@
+apiVersion: kbld.k14s.io/v1alpha1
+kind: Config
+minimumRequiredVersion: 0.49.2
+overrides:
+- image: codeberg.org/forgejo/forgejo:15.0.14-rootless
+  newImage: codeberg.org/forgejo/forgejo@sha256:76676e68161612c8e55fea0e85a6e7977ffd8896b997702e48b523f7a0eb4c51
+  preresolved: true

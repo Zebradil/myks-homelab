@@ -1,0 +1,16 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: git-lan
+spec:
+  entryPoints:
+    - lan-web
+    - lan-websecure
+  routes:
+    - kind: Rule
+      match: Host(`git.lan.zebradil.dev`) || Host(`git.junior.lan.zebradil.dev`) || Host(`git.zebradil.dev`) || Host(`git.junior.zebradil.dev`)
+      services:
+        - name: forgejo
+          port: http

@@ -1,0 +1,11 @@
+#@ load("@ytt:data", "data")
+#@ load("traefik.lib.yaml", "route")
+
+#@ a = data.values.application
+#@ name = data.values.myks.context.app
+#@ hosts = data.values.environment.traefik.hosts
+
+#! LAN and VPN only. There is no route on the public entry points, so requests from outside end up at
+#! authelia-catch-all. The web hosts are matched on the LAN because split-horizon DNS points them at the LAN address.
+--- #@ route.unprotected(a.host, hosts.lan + hosts.web, ["lan-web", "lan-websecure"], "-lan", name)
+--- #@ route.unprotected(a.host, hosts.vpn, ["vpn-web", "vpn-websecure"], "-vpn", name)

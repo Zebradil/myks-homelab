@@ -1,0 +1,6 @@
+#@data/values
+---
+application:
+  #! Mirrors repositories from GitHub.
+  restrictEgress: false
+  storageClass: piraeus-r2-v1
