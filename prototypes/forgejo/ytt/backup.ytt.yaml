@@ -1,0 +1,78 @@
+#@ load("@ytt:data", "data")
+#@ load("@ytt:library", "library")
+#@ load("@ytt:template", "template")
+#@ load("secrets.star", "sops")
+
+#@ a = data.values.application
+#@ name = data.values.myks.context.app
+#@ data_dir = "/var/lib/gitea"
+#@ db = data_dir + "/data/gitea.db"
+
+#! Maps typed `any` in the library schema have no keys to overlay, hence overlay/replace.
+#@ def values():
+host: #@ name
+restrictEgress: #@ a.restrictEgress
+#@overlay/replace
+secretEnv:
+  RESTIC_REPOSITORY: #@ sops("backup", "restic-repository")
+  RESTIC_PASSWORD: #@ sops("backup", "restic-password")
+  AWS_ACCESS_KEY_ID: #@ sops("backup", "aws-access-key-id")
+  AWS_SECRET_ACCESS_KEY: #@ sops("backup", "aws-secret-access-key")
+#! The Forgejo image has no SQLite client, and `forgejo dump` exports SQL that would have to be imported again.
+#! mode=ro makes a wrong path fail instead of backing up a new, empty database.
+#@overlay/replace
+dump:
+  name: dump
+  image: #@ a.backup.image
+  command: [python3, -c]
+  args:
+    - |
+      import sqlite3, sys
+      db = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True, timeout=60)
+      db.execute("VACUUM INTO '/backup/gitea.db'")
+    - #@ db
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 256Mi
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+  volumeMounts:
+    #! Writable: reading a database in WAL mode updates its shared-memory file.
+    - name: data
+      mountPath: #@ data_dir
+paths:
+  - #@ data_dir
+#! Everything but the live database is rebuilt or disposable.
+excludes:
+  - #@ db + "*"
+  - #@ data_dir + "/indexers"
+  - #@ data_dir + "/queues"
+  - #@ data_dir + "/repo-archive"
+  - #@ data_dir + "/tmp"
+volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: data
+mounts:
+  - name: data
+    mountPath: #@ data_dir
+    readOnly: true
+#@overlay/replace
+affinityPodLabels:
+  app.kubernetes.io/name: #@ name
+#@overlay/replace
+podSecurityContext:
+  runAsUser: 1000
+  runAsGroup: 1000
+  runAsNonRoot: true
+  fsGroup: 1000
+  fsGroupChangePolicy: OnRootMismatch
+#@ end
+
+--- #@ template.replace(library.get("backup").with_data_values(values()).eval())
