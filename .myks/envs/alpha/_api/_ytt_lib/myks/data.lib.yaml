@@ -71,6 +71,8 @@ environment:
     name: echo
   - proto: blank
     name: fluidd
+  - proto: forgejo
+    name: ""
   - proto: grafana-mcp
     name: ""
   - proto: harbor

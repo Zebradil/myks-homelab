@@ -70,6 +70,12 @@ packageRules:
       - ghcr.io/zebradil/runner-sizer
     schedule:
       - '* 0-5 * * 1'
+  - description: >-
+      Forgejo stays on the LTS release: the other majors are supported for a few months only, and a major upgrade
+      cannot be rolled back without restoring a backup.
+    matchPackageNames:
+      - codeberg.org/forgejo/forgejo
+    allowedVersions: /^15\./
 ignorePaths:
   # Generated files
   - rendered/**

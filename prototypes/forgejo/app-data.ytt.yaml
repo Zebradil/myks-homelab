@@ -1,0 +1,15 @@
+#@ load("secrets.star", "sops")
+
+#@data/values-schema
+---
+#@overlay/match-child-defaults missing_ok=True
+application:
+  #! Subdomain Forgejo is served at, on the LAN and VPN hosts.
+  host: git
+  #! renovate: datasource=docker
+  image: codeberg.org/forgejo/forgejo:15.0.14-rootless
+  storageSize: 10Gi
+  #! Empty: the cluster's default StorageClass.
+  storageClass: ""
+  #! Encrypts data at rest, 2FA secrets included: it must survive together with the database.
+  secretKey: #@ sops("0", "secretKey")

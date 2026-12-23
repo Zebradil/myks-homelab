@@ -1,0 +1,105 @@
+#@ load("@ytt:data", "data")
+#@ load("util.star", "util")
+
+#@ a = data.values.application
+#@ name = data.values.myks.context.app
+#@ labels = {"app.kubernetes.io/name": name}
+
+#! The image's entry point writes FORGEJO__<section>__<KEY> variables into app.ini on every start.
+#@ settings = {
+#@   "FORGEJO__server__ROOT_URL": "https://{}.{}/".format(a.host, data.values.environment.baseDomain),
+#@   "FORGEJO__server__DISABLE_SSH": "true",
+#@   "FORGEJO__server__START_SSH_SERVER": "false",
+#@   "FORGEJO__security__INSTALL_LOCK": "true",
+#@   "FORGEJO__security__GLOBAL_TWO_FACTOR_REQUIREMENT": "all",
+#@   "FORGEJO__service__DISABLE_REGISTRATION": "true",
+#@   "FORGEJO__service__REQUIRE_SIGNIN_VIEW": "true",
+#!   There are no runners: workflows of mirrored repositories would queue forever.
+#@   "FORGEJO__actions__ENABLED": "false",
+#@ }
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: #@ name
+stringData:
+  secret-key: #@ a.secretKey
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  #@ if/end a.storageClass:
+  storageClassName: #@ a.storageClass
+  resources:
+    requests:
+      storage: #@ a.storageSize
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: #@ name
+spec:
+  selector:
+    matchLabels: #@ labels
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels: #@ labels
+    spec:
+      containers:
+        - name: #@ name
+          image: #@ a.image
+          env:
+            - name: FORGEJO__security__SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: #@ name
+                  key: secret-key
+            #@ for/end envvar in util.map_to_envs(settings):
+            -  #@ envvar
+          ports:
+            - containerPort: 3000
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /api/healthz
+              port: http
+          resources: #@ util.resources("10m", "256Mi", "1Gi")
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/gitea
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: data
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: #@ name
+spec:
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+  selector: #@ labels
