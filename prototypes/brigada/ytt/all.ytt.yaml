@@ -1,0 +1,270 @@
+#@ load("@ytt:data", "data")
+#@ load("@ytt:yaml", "yaml")
+#@ load("/secrets.star", "sops")
+#@ load("util.star", "checksum", res="resources")
+
+#@ dv = data.values
+#@ a = dv.application
+#@ ns = dv.myks.context.app
+#@ private = ["0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16"]
+#@ restricted = {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}}
+
+#! Job pods: untrusted code next to homelab services. brigada adds the agent, the job's Secret and the job's size, and
+#! turns off the service account token.
+#@ def pod_template():
+spec:
+  priorityClassName: #@ a._.priorityClassName
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1001
+    runAsGroup: 1001
+    fsGroup: 1001
+    seccompProfile:
+      type: RuntimeDefault
+  #! job-meter finds the runner container's cgroup through /proc.
+  shareProcessNamespace: true
+  initContainers:
+    - name: job-meter
+      restartPolicy: Always
+      image: #@ a.runner.image
+      command: [job-meter]
+      resources: #@ res("10m", "32Mi", "64Mi")
+      securityContext: #@ restricted
+  containers:
+    - name: runner
+      image: #@ a.runner.image
+      env:
+        - name: BRIGADA_WORKER
+          value: /bin/Runner.Worker
+      securityContext: #@ restricted
+#@ end
+
+#@ def config():
+scaleSet: #@ a.scaleSet
+repositories: #@ a.repos
+maxJobs: #@ a.maxJobs
+warm: 1
+runnerVersion: #@ a.runner.version
+podStartTimeout: 30m
+credentialsDir: /etc/brigada/app
+listen: :8080
+sizing:
+  historyURL: http://vmselect-vmks-long.vmks.svc:8481/select/0/prometheus
+  importURL: http://vmagent-vmks.vmks.svc:8429/api/v1/import/prometheus
+  default:
+    cpu: #@ a.defaultSize.cpu
+    memory: #@ "{}Gi".format(a.defaultSize.memoryGi)
+    memoryLimit: #@ "{}Gi".format(a.defaultSize.memoryLimitGi)
+  memoryLimitByRepository: #@ {o.repo: "{}Gi".format(o.memoryLimitGi) for o in a.defaultSize.memoryLimitGiByRepo}
+podTemplate: #@ pod_template()
+#@ end
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: #@ ns
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: #@ a._.secretName
+  namespace: #@ ns
+stringData: #@ { "github_app_" + k: sops("0", k) for k in ["id", "installation_id", "private_key"] }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: brigada
+  namespace: #@ ns
+data:
+  config.yaml: #@ yaml.encode(config())
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: brigada
+  namespace: #@ ns
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: brigada
+  namespace: #@ ns
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [create, get, list, watch, patch, delete]
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [create, get, list, update, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: brigada
+  namespace: #@ ns
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: brigada
+subjects:
+  - kind: ServiceAccount
+    name: brigada
+    namespace: #@ ns
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: brigada
+  namespace: #@ ns
+spec:
+  replicas: 1
+  #! Two controllers would work on the same jobs.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: brigada
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: brigada
+      annotations:
+        checksum/config: #@ checksum(yaml.encode(config()))
+    spec:
+      serviceAccountName: brigada
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: brigada
+          image: #@ a.image
+          args: [--config, /etc/brigada/config/config.yaml]
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          ports:
+            - name: metrics
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+          volumeMounts:
+            - name: config
+              mountPath: /etc/brigada/config
+              readOnly: true
+            - name: app
+              mountPath: /etc/brigada/app
+              readOnly: true
+          resources: #@ res("20m", "64Mi", "256Mi")
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: config
+          configMap:
+            name: brigada
+        - name: app
+          secret:
+            secretName: #@ a._.secretName
+            defaultMode: 0440
+---
+#! Adds to the environment's restrict-egress policy (DNS, same namespace).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: brigada
+  namespace: #@ ns
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: brigada
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: vmks
+      ports:
+        - port: metrics
+          protocol: TCP
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: #@ private
+    #@ for s in a.apiServer:
+    - to:
+        - ipBlock:
+            cidr: #@ s.address + "/32"
+      ports:
+        - port: #@ s.port
+          protocol: TCP
+    #@ end
+    #! History queries go to vmselect, usage records through vmagent.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: vmks
+      ports:
+        - port: 8481
+          protocol: TCP
+        - port: 8429
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jobs
+  namespace: #@ ns
+spec:
+  podSelector:
+    matchLabels:
+      brigada.zebradil.dev/kind: job
+  policyTypes:
+    - Ingress
+    - Egress
+  #! Nothing connects to job pods.
+  ingress: []
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: #@ private
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: brigada
+  namespace: #@ ns
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: brigada
+  podMetricsEndpoints:
+    - port: metrics

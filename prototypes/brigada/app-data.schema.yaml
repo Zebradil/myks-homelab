@@ -1,0 +1,45 @@
+#@data/values-schema
+---
+#@overlay/match-child-defaults missing_ok=True
+application:
+  #! Built from https://github.com/Zebradil/brigada. Job pods run the agent from the same image.
+  #@schema/validation min_len=1
+  image: ''
+  #! owner/name of each repository that gets a scale set.
+  repos: ['']
+  #! The runs-on label and the name of every scale set.
+  #@schema/validation min_len=1
+  scaleSet: ''
+  #! Per repository: the cap on its concurrent jobs.
+  #@schema/validation min=1
+  maxJobs: 0
+  runner:
+    #@schema/validation min_len=1
+    image: ''
+    #! The version of the Runner.Worker inside the image, reported to GitHub.
+    #@schema/validation min_len=1
+    version: ''
+  #! Size of a job without history.
+  defaultSize:
+    #@schema/validation min_len=1
+    cpu: ''
+    #@schema/validation min=1
+    memoryGi: 0
+    #@schema/validation min=1
+    memoryLimitGi: 0
+    memoryLimitGiByRepo:
+      #@schema/validation min_len=1
+      - repo: ''
+        #@schema/validation min=1
+        memoryLimitGi: 0
+  #! The `kubernetes` Service and the k3s server behind it.
+  apiServer:
+    #@schema/validation min_len=1
+    - address: ''
+      #@schema/validation min=1
+      port: 0
+
+  #! values shared across plugins, do not change
+  _:
+    secretName: arc-homelab-app-credentials
+    priorityClassName: homelab-runner
