@@ -2,7 +2,7 @@
 ---
 application:
   #! renovate: datasource=docker
-  image: ghcr.io/zebradil/brigada:0.1.0
+  image: ghcr.io/zebradil/brigada:0.1.1
   repos:
     - Zebradil/github-actions-playground
   scaleSet: homelab-brigada
