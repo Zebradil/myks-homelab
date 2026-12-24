@@ -247,11 +247,10 @@ spec:
   podSelector:
     matchLabels:
       brigada.zebradil.dev/kind: job
+  #! No ingress rule: nothing connects to job pods.
   policyTypes:
     - Ingress
     - Egress
-  #! Nothing connects to job pods.
-  ingress: []
   egress:
     - to:
         - ipBlock:
