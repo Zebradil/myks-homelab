@@ -1,0 +1,47 @@
+#@ load("@ytt:assert", "assert")
+#@ load("@ytt:data", "data")
+#@ load("@ytt:json", "json")
+#@ load("grafana.lib.yaml", "gen_dashboard_obj")
+
+#@ a = data.values.application
+#@ gib = 1024 * 1024 * 1024
+
+#! Grafana drops the whole panel when two of its queries share a refId; a
+#! copied query easily keeps the inner one.
+#@ def check_ref_ids(dash):
+#@   for name, element in dash["spec"]["elements"].items():
+#@     seen = {}
+#@     for q in element["spec"]["data"]["spec"]["queries"]:
+#@       ref = q["spec"]["refId"]
+#@       if ref != q["spec"]["query"]["spec"].get("refId") or ref in seen:
+#@         assert.fail("panel {}: refId {} differs from its query's or repeats".format(name, ref))
+#@       end
+#@       seen[ref] = True
+#@     end
+#@   end
+#@ end
+
+#! Hidden constants the queries use; the JSON holds placeholders so it still
+#! imports on its own. An empty override list still has to be a valid vector.
+#@ constants = {
+#@   "default_limit": str(a.defaultSize.memoryLimitGi * gib),
+#@   "default_limit_by_repo": " or ".join(['label_set(vector({}), "repo", "{}")'.format(o.memoryLimitGi * gib, o.repo.lower()) for o in a.defaultSize.memoryLimitGiByRepo]) or 'label_set(vector(0), "repo", "none")',
+#@ }
+
+#@ dash = json.decode(data.read("dashboard.json"))
+#@ check_ref_ids(dash)
+#@ for v in dash["spec"]["variables"]:
+#@   name = v["spec"]["name"]
+#@   if v["kind"] == "ConstantVariable" and name in constants:
+#@     v["spec"]["query"] = constants[name]
+#@     v["spec"]["current"] = {"text": constants[name], "value": constants[name]}
+#@   end
+#@ end
+#@ elements = dash["spec"]["elements"]
+#! Thresholds cannot use variables. Step 1 is the memory request of a job
+#! without history; step 2, 9 GiB, is the sizing cap and stays in the JSON.
+#@ for name in ["largest_fit", "memory_free"]:
+#@   elements[name]["spec"]["vizConfig"]["spec"]["fieldConfig"]["defaults"]["thresholds"]["steps"][1]["value"] = a.defaultSize.memoryLimitGi * gib
+#@ end
+
+--- #@ gen_dashboard_obj("brigada-dashboard", dash)

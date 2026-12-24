@@ -63,6 +63,8 @@ environment:
     name: ""
   - proto: maks-cams
     name: cams
+  - proto: brigada
+    name: ""
   - proto: cert-manager
     name: ""
   - proto: comentario

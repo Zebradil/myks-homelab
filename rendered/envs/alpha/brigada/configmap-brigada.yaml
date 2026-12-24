@@ -1,0 +1,71 @@
+apiVersion: v1
+data:
+  config.yaml: |
+    scaleSet: homelab-brigada
+    repositories:
+    - Zebradil/github-actions-playground
+    maxJobs: 10
+    warm: 1
+    runnerVersion: 2.338.2
+    podStartTimeout: 30m
+    credentialsDir: /etc/brigada/app
+    listen: :8080
+    sizing:
+      historyURL: http://vmselect-vmks-long.vmks.svc:8481/select/0/prometheus
+      importURL: http://vmagent-vmks.vmks.svc:8429/api/v1/import/prometheus
+      default:
+        cpu: "1"
+        memory: 6Gi
+      memoryByRepository: {}
+    podTemplate:
+      spec:
+        priorityClassName: homelab-runner
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+              - matchExpressions:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: DoesNotExist
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1001
+          runAsGroup: 1001
+          fsGroup: 1001
+          seccompProfile:
+            type: RuntimeDefault
+        shareProcessNamespace: true
+        initContainers:
+        - name: job-meter
+          restartPolicy: Always
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:c06950d982a71afbb3db3ba115d7067fdc2c18248c8ce18514308694e737a5b1
+          command:
+          - job-meter
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+        containers:
+        - name: runner
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:c06950d982a71afbb3db3ba115d7067fdc2c18248c8ce18514308694e737a5b1
+          env:
+          - name: BRIGADA_WORKER
+            value: /bin/Runner.Worker
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+kind: ConfigMap
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: brigada
+  namespace: brigada

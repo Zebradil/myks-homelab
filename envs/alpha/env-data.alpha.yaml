@@ -35,6 +35,7 @@ environment:
     - proto: authelia
     - proto: maks-cams
       name: cams
+    - proto: brigada
     - proto: cert-manager
     - proto: comentario
     - proto: webapp

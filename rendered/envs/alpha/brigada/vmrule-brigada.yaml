@@ -1,0 +1,66 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: brigada
+  namespace: brigada
+spec:
+  groups:
+    - name: brigada
+      rules:
+        - alert: BrigadaJobsWaiting
+          annotations:
+            description: '{{ $value }} job(s) assigned to the brigada scale set have had no busy taker for 10 minutes. Either brigada cannot register runners (check `kubectl -n brigada logs deploy/brigada`) or more jobs are queued than maxJobs allows.'
+            summary: Jobs for {{ $labels.repository }} wait for brigada
+          expr: max by (repository) (brigada_demand) - (sum by (repository) (brigada_takers{state="busy"}) or max by (repository) (brigada_demand) * 0) > 0
+          for: 10m
+          labels:
+            severity: warning
+        - alert: BrigadaJobPodPending
+          annotations:
+            description: 'brigada acquired {{ $labels.job }} of {{ $labels.repository }} and created {{ $labels.pod }}, which is still pending: no node has room for its memory request, or its image does not pull. brigada fails the job when the pod has not started within podStartTimeout (30 minutes). Check `kubectl -n brigada describe pod {{ $labels.pod }}` and the Capacity tab of the brigada dashboard.'
+            summary: Job pod {{ $labels.pod }} has not started for 10 minutes
+          expr: max by (pod) (kube_pod_status_phase{namespace="brigada", phase="Pending"}) * on(pod) group_left(repository, job) max by (pod, repository, job) (brigada_job_info) > 0
+          for: 10m
+          labels:
+            severity: warning
+        - alert: BrigadaInfrastructureFailures
+          annotations:
+            description: '{{ $value | humanize }} job(s) failed with reason {{ $labels.reason }} in the last 15 minutes, for causes outside the jobs themselves. Check `kubectl -n brigada logs deploy/brigada` and the pod events.'
+            summary: Jobs of {{ $labels.repository }} fail for {{ $labels.reason }}
+          expr: sum by (repository, reason) (increase(brigada_job_infrastructure_failures_total{reason!="deleted"}[15m])) > 2
+          labels:
+            severity: warning
+        - alert: BrigadaJobPodMemoryNearLimit
+          annotations:
+            description: '{{ $labels.pod }} on {{ $labels.node }} uses {{ $value | humanizePercentage }} of its memory limit; at the limit the kernel OOM-kills inside the pod and the job usually fails. If this repeats, find the job and its history on the Sizing tab of the brigada dashboard.'
+            summary: Job pod {{ $labels.pod }} is close to its memory limit
+          expr: max by (pod, node) (container_memory_working_set_bytes{namespace="brigada",container="runner"} / (container_spec_memory_limit_bytes{namespace="brigada",container="runner"} > 0)) >= 0.9
+          for: 1m
+          labels:
+            severity: warning
+        - alert: BrigadaControllerDown
+          annotations:
+            description: No brigada controller has answered a scrape for 5 minutes, so no job is taken and the other brigada alerts are blind. Check `kubectl -n brigada get pods` and `kubectl -n brigada logs deploy/brigada`.
+            summary: brigada is down or not scraped
+          expr: absent(up{namespace="brigada"} == 1)
+          for: 5m
+          labels:
+            severity: warning
+        - alert: BrigadaRunnerVersionMismatch
+          annotations:
+            description: 'A job''s Runner.Worker version differs from the configured runnerVersion for an hour. GitHub refuses versions it considers too old: set application.runner.version to the one in the runner image.'
+            summary: brigada reports the wrong runner version
+          expr: max(brigada_runner_version_mismatch) > 0
+          for: 1h
+          labels:
+            severity: warning
+        - alert: BrigadaForgeErrors
+          annotations:
+            description: '{{ $labels.operation }} has been failing for 15 minutes: GitHub is unavailable or rate limiting, or the App credentials no longer work. Check `kubectl -n brigada logs deploy/brigada`.'
+            summary: 'brigada calls to GitHub keep failing: {{ $labels.operation }}'
+          expr: sum by (operation) (rate(brigada_forge_errors_total[5m])) > 0
+          for: 15m
+          labels:
+            severity: warning

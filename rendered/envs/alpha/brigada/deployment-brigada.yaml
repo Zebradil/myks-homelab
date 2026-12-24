@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: brigada
+  namespace: brigada
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: brigada
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/config: f3890489efea4e9e10b4dcfeaedcd46dec5d938e5b8cb14f64482a1877e01506
+      labels:
+        app.kubernetes.io/name: brigada
+    spec:
+      containers:
+        - args:
+            - --config
+            - /etc/brigada/config/config.yaml
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/brigada@sha256:56a4163fc43a97116d09c4a6291a79df36c0a79080256cd1d09c1c27103b5d39
+          name: brigada
+          ports:
+            - containerPort: 8080
+              name: metrics
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+          resources:
+            limits:
+              memory: 256Mi
+            requests:
+              cpu: 20m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /etc/brigada/config
+              name: config
+              readOnly: true
+            - mountPath: /etc/brigada/app
+              name: app
+              readOnly: true
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: brigada
+      volumes:
+        - configMap:
+            name: brigada
+          name: config
+        - name: app
+          secret:
+            defaultMode: 288
+            secretName: arc-homelab-app-credentials

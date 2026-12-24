@@ -1,0 +1,22 @@
+#@data/values
+---
+application:
+  #! renovate: datasource=docker
+  image: ghcr.io/zebradil/brigada:main
+  repos:
+    - Zebradil/github-actions-playground
+  scaleSet: homelab-brigada
+  maxJobs: 10
+  runner:
+    #! Pulled by job pods, whose spec sits inside a ConfigMap: spelled with the pull-through cache.
+    image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:c06950d982a71afbb3db3ba115d7067fdc2c18248c8ce18514308694e737a5b1
+    version: 2.338.2
+  defaultSize:
+    cpu: '1'
+    memoryLimitGi: 6
+    memoryLimitGiByRepo: []
+  apiServer:
+    - address: 10.43.0.1
+      port: 443
+    - address: 192.168.0.100
+      port: 6443
