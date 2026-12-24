@@ -11,6 +11,8 @@ spec:
   routes:
     - kind: Rule
       match: Host(`git.lan.zebradil.dev`) || Host(`git.junior.lan.zebradil.dev`) || Host(`git.zebradil.dev`) || Host(`git.junior.zebradil.dev`)
+      respondingTimeouts:
+        readTimeout: 1h
       services:
         - name: forgejo
           port: http

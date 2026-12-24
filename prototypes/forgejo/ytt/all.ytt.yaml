@@ -12,6 +12,9 @@
 #@   "FORGEJO__server__START_SSH_SERVER": "false",
 #@   "FORGEJO__security__INSTALL_LOCK": "true",
 #@   "FORGEJO__security__GLOBAL_TWO_FACTOR_REQUIREMENT": "all",
+#!   The image trusts every peer by default, so any pod could forge the client address in the logs. Traefik runs on the
+#!   host network of junior and connects from the node's overlay addresses: 10.42.0.0 (flannel.1) and 10.42.0.1 (cni0).
+#@   "FORGEJO__security__REVERSE_PROXY_TRUSTED_PROXIES": "10.42.0.0/31",
 #@   "FORGEJO__service__DISABLE_REGISTRATION": "true",
 #@   "FORGEJO__service__REQUIRE_SIGNIN_VIEW": "true",
 #!   There are no runners: workflows of mirrored repositories would queue forever.

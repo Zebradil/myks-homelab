@@ -33,6 +33,8 @@ spec:
               value: "true"
             - name: FORGEJO__security__GLOBAL_TWO_FACTOR_REQUIREMENT
               value: all
+            - name: FORGEJO__security__REVERSE_PROXY_TRUSTED_PROXIES
+              value: 10.42.0.0/31
             - name: FORGEJO__service__DISABLE_REGISTRATION
               value: "true"
             - name: FORGEJO__service__REQUIRE_SIGNIN_VIEW
