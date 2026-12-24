@@ -13,3 +13,7 @@ application:
   storageClass: ""
   #! Encrypts data at rest, 2FA secrets included: it must survive together with the database.
   secretKey: #@ sops("0", "secretKey")
+  backup:
+    #! Copies the live database with Python's sqlite3 module.
+    #! renovate: datasource=docker
+    image: python:3.15.3-alpine
