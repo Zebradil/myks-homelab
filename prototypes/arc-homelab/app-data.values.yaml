@@ -5,6 +5,7 @@ application:
     - docs-kit
     - ftms-bridge
     - github-actions-playground
+    - gha-runner-secret-lab
     - kasha
     - pult
     - scry

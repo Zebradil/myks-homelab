@@ -4,6 +4,7 @@ data:
     scaleSet: homelab-brigada
     repositories:
     - Zebradil/github-actions-playground
+    - Zebradil/gha-runner-secret-lab
     maxJobs: 10
     warm: 1
     runnerVersion: 2.338.2
