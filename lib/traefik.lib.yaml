@@ -30,7 +30,8 @@ spec:
 #@ end
 
 ---
-#@ def gen_ingress_route(name, hosts, entrypoints=[], suffix="", service=""):
+#! read_timeout limits how long a client may take to send a request body; empty keeps the entry point's 60 seconds.
+#@ def gen_ingress_route(name, hosts, entrypoints=[], suffix="", service="", read_timeout=""):
 #@   service = service if service != "" else name
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
@@ -42,6 +43,9 @@ spec:
   routes:
     - match: #@ gen_host_matches(name, hosts)
       kind: Rule
+      #@ if/end read_timeout:
+      respondingTimeouts:
+        readTimeout: #@ read_timeout
       services:
         - name: #@ service
           port: http

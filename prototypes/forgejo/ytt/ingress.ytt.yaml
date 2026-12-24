@@ -5,7 +5,10 @@
 #@ name = data.values.myks.context.app
 #@ hosts = data.values.environment.traefik.hosts
 
+#! A push is a single request, which can take long over a slow VPN link.
+#@ read_timeout = "1h"
+
 #! LAN and VPN only. There is no route on the public entry points, so requests from outside end up at
 #! authelia-catch-all. The web hosts are matched on the LAN because split-horizon DNS points them at the LAN address.
---- #@ route.unprotected(a.host, hosts.lan + hosts.web, ["lan-web", "lan-websecure"], "-lan", name)
---- #@ route.unprotected(a.host, hosts.vpn, ["vpn-web", "vpn-websecure"], "-vpn", name)
+--- #@ route.unprotected(a.host, hosts.lan + hosts.web, ["lan-web", "lan-websecure"], "-lan", name, read_timeout)
+--- #@ route.unprotected(a.host, hosts.vpn, ["vpn-web", "vpn-websecure"], "-vpn", name, read_timeout)

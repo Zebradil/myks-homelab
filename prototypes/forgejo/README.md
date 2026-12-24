@@ -29,6 +29,12 @@ kubectl -n forgejo exec deployment/forgejo -- forgejo admin user reset-mfa --use
 git config --global url."https://git.ts.zebradil.dev/".insteadOf "https://git.zebradil.dev/"
 ```
 
+The rewrite is permanent and needs the VPN to be up, at home too. Remove it once back on the LAN:
+
+```bash
+git config --global --unset url."https://git.ts.zebradil.dev/".insteadOf
+```
+
 ## Secrets
 
 `static/0.sops.yaml` holds `secretKey`, which encrypts data in the database, 2FA secrets included. Do not change it
