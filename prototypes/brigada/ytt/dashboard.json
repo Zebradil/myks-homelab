@@ -1552,7 +1552,7 @@
         "spec": {
           "id": 15,
           "title": "Job duration",
-          "description": "Each point is the mean duration of the jobs with that name that finished in that interval. Logarithmic axis: jobs range from seconds to tens of minutes.",
+          "description": "Each point is the mean duration of the workflow's jobs that finished in that interval. Logarithmic axis: jobs range from seconds to tens of minutes.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1568,8 +1568,8 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "sum by (repository, job) (increase(brigada_job_duration_seconds_sum{repository=~\"$repository\"}[$__interval])) / sum by (repository, job) (increase(brigada_job_duration_seconds_count{repository=~\"$repository\"}[$__interval]))",
-                        "legendFormat": "{{repository}} · {{job}}",
+                        "expr": "sum by (repository, workflow) (increase(brigada_job_duration_seconds_sum{repository=~\"$repository\"}[$__interval])) / sum by (repository, workflow) (increase(brigada_job_duration_seconds_count{repository=~\"$repository\"}[$__interval]))",
+                        "legendFormat": "{{repository}} · {{workflow}}",
                         "range": true,
                         "instant": false,
                         "refId": "A"
@@ -1843,7 +1843,7 @@
         "spec": {
           "id": 17,
           "title": "Jobs over the time range",
-          "description": "Per workflow job. Runner time is the sum of all runs' durations.",
+          "description": "Per workflow. Runner time is the sum of all runs' durations.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1859,7 +1859,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "round(sum by (repository, job) (increase(brigada_jobs_completed_total{repository=~\"$repository\"}[$__range])))",
+                        "expr": "round(sum by (repository, workflow) (increase(brigada_jobs_completed_total{repository=~\"$repository\"}[$__range])))",
                         "legendFormat": "",
                         "range": false,
                         "instant": true,
@@ -1879,32 +1879,12 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "round(sum by (repository, job) (increase(brigada_jobs_completed_total{repository=~\"$repository\", result!=\"succeeded\"}[$__range]))) or 0 * sum by (repository, job) (brigada_jobs_completed_total{repository=~\"$repository\"})",
+                        "expr": "round(sum by (repository, workflow) (increase(brigada_jobs_completed_total{repository=~\"$repository\", result!=\"succeeded\"}[$__range]))) or 0 * sum by (repository, workflow) (brigada_jobs_completed_total{repository=~\"$repository\"})",
                         "legendFormat": "",
                         "range": false,
                         "instant": true,
                         "format": "table",
                         "refId": "failed"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "queue",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "expr": "sum by (repository, job) (increase(brigada_job_start_duration_seconds_sum{repository=~\"$repository\"}[$__range])) / sum by (repository, job) (increase(brigada_job_start_duration_seconds_count{repository=~\"$repository\"}[$__range]))",
-                        "legendFormat": "",
-                        "range": false,
-                        "instant": true,
-                        "format": "table",
-                        "refId": "queue"
                       }
                     }
                   }
@@ -1919,7 +1899,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "sum by (repository, job) (increase(brigada_job_duration_seconds_sum{repository=~\"$repository\"}[$__range])) / sum by (repository, job) (increase(brigada_job_duration_seconds_count{repository=~\"$repository\"}[$__range]))",
+                        "expr": "sum by (repository, workflow) (increase(brigada_job_duration_seconds_sum{repository=~\"$repository\"}[$__range])) / sum by (repository, workflow) (increase(brigada_job_duration_seconds_count{repository=~\"$repository\"}[$__range]))",
                         "legendFormat": "",
                         "range": false,
                         "instant": true,
@@ -1939,7 +1919,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "sum by (repository, job) (increase(brigada_job_duration_seconds_sum{repository=~\"$repository\"}[$__range]))",
+                        "expr": "sum by (repository, workflow) (increase(brigada_job_duration_seconds_sum{repository=~\"$repository\"}[$__range]))",
                         "legendFormat": "",
                         "range": false,
                         "instant": true,
@@ -1968,21 +1948,19 @@
                       },
                       "indexByName": {
                         "repository": 0,
+                        "workflow": 1,
                         "Value #runs": 2,
                         "Value #failed": 3,
-                        "Value #queue": 4,
-                        "Value #duration": 5,
-                        "Value #total": 6,
-                        "job": 1
+                        "Value #duration": 4,
+                        "Value #total": 5
                       },
                       "renameByName": {
                         "repository": "Repository",
                         "Value #runs": "Runs",
                         "Value #failed": "Not succeeded",
-                        "Value #queue": "Mean start",
                         "Value #duration": "Mean duration",
                         "Value #total": "Runner time",
-                        "job": "Job"
+                        "workflow": "Workflow"
                       }
                     }
                   }
