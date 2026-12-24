@@ -5,6 +5,7 @@ application:
   image: ghcr.io/zebradil/brigada:0.1.0
   repos:
     - Zebradil/github-actions-playground
+    - Zebradil/gha-runner-secret-lab
   scaleSet: homelab-brigada
   maxJobs: 10
   runner:
