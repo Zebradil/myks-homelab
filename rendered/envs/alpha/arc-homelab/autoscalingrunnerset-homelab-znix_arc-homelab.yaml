@@ -5,7 +5,7 @@ metadata:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
     actions.github.com/cleanup-manager-role-binding: homelab-znix-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-znix-gha-rs-manager
-    actions.github.com/values-hash: 6b6f4b6b429ae6dae8cba997d6fad381f3931f04f74a50005938be9a4d989df
+    actions.github.com/values-hash: 29c4762701945656bd32b0f0f53292b0a44900dbf67b00c6fb7c869c7a2692a
   labels:
     actions.github.com/scale-set-name: homelab-znix
     actions.github.com/scale-set-namespace: arc-homelab
@@ -74,7 +74,7 @@ spec:
               memory: 1024Mi
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 96Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

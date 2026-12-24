@@ -5,7 +5,7 @@ metadata:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
     actions.github.com/cleanup-manager-role-binding: homelab-sklad-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-sklad-gha-rs-manager
-    actions.github.com/values-hash: 92212c30c4e044b2e42f401246bfc756a7ea9cf3bb1b35951f35693b8bf2b85
+    actions.github.com/values-hash: d285bdd90218c0f7427be49eb9f0692ee6c5065809d6ea0318fada765525d95
   labels:
     actions.github.com/scale-set-name: homelab-sklad
     actions.github.com/scale-set-namespace: arc-homelab
@@ -74,7 +74,7 @@ spec:
               memory: 1024Mi
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 96Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

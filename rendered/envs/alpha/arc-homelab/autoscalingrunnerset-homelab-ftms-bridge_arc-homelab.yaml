@@ -5,7 +5,7 @@ metadata:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
     actions.github.com/cleanup-manager-role-binding: homelab-ftms-bridge-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-ftms-bridge-gha-rs-manager
-    actions.github.com/values-hash: 82e60c124605e8e4a2c03d5a6a1f906c2d5605097696a8070ffd4531b96a046
+    actions.github.com/values-hash: db35421d167d8346b5a1e0e501d00442f69a12afc77a9a5d42771da0e8e1c57
   labels:
     actions.github.com/scale-set-name: homelab-ftms-bridge
     actions.github.com/scale-set-namespace: arc-homelab
@@ -74,7 +74,7 @@ spec:
               memory: 1024Mi
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 96Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
