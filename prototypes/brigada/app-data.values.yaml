@@ -13,7 +13,6 @@ application:
     version: 2.338.2
   defaultSize:
     cpu: '1'
-    memoryGi: 3
     memoryLimitGi: 6
     memoryLimitGiByRepo: []
   apiServer:

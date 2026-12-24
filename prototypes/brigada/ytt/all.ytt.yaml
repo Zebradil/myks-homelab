@@ -62,9 +62,8 @@ sizing:
   importURL: http://vmagent-vmks.vmks.svc:8429/api/v1/import/prometheus
   default:
     cpu: #@ a.defaultSize.cpu
-    memory: #@ "{}Gi".format(a.defaultSize.memoryGi)
-    memoryLimit: #@ "{}Gi".format(a.defaultSize.memoryLimitGi)
-  memoryLimitByRepository: #@ {o.repo: "{}Gi".format(o.memoryLimitGi) for o in a.defaultSize.memoryLimitGiByRepo}
+    memory: #@ "{}Gi".format(a.defaultSize.memoryLimitGi)
+  memoryByRepository: #@ {o.repo: "{}Gi".format(o.memoryLimitGi) for o in a.defaultSize.memoryLimitGiByRepo}
 podTemplate: #@ pod_template()
 #@ end
 
