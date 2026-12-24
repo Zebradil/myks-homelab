@@ -127,6 +127,17 @@ stringData:
   tls.crt: #@ sops("buildkit", "client_crt")
   tls.key: #@ sops("buildkit", "client_key")
 ---
+#! Below every homelab service (priority 0): job pods are evicted first under
+#! pressure and never evict anything themselves.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: #@ a._.priorityClassName
+value: -100
+preemptionPolicy: Never
+globalDefault: false
+description: GitHub Actions job pods.
+---
 apiVersion: v1
 kind: ConfigMap
 metadata:

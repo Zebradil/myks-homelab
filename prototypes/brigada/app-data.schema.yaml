@@ -45,7 +45,7 @@ application:
   #! values shared across plugins, do not change
   _:
     secretName: arc-homelab-app-credentials
-    priorityClassName: homelab-runner
+    priorityClassName: brigada-job
     nixciSecretName: nixci-ssh-key
     buildkitSecretName: buildkit-client-tls
     buildkitPort: 1234
