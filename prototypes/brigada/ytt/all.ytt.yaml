@@ -1,3 +1,4 @@
+#@ load("@ytt:base64", "base64")
 #@ load("@ytt:data", "data")
 #@ load("@ytt:yaml", "yaml")
 #@ load("/secrets.star", "sops")
@@ -8,6 +9,7 @@
 #@ ns = dv.myks.context.app
 #@ private = ["0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16"]
 #@ restricted = {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}}
+#@ nixci_store = "ssh-ng://nixci@{}?ssh-key=/etc/nixci/id_ed25519&base64-ssh-public-host-key={}".format(a.daddyAddress, base64.encode(a.daddyHostKey))
 
 #! Job pods: untrusted code next to homelab services. brigada adds the agent, the job's Secret and the job's size, and
 #! turns off the service account token.
@@ -25,11 +27,22 @@ spec:
     runAsNonRoot: true
     runAsUser: 1001
     runAsGroup: 1001
+    #! Gives the runner group read access to the mounted keys.
     fsGroup: 1001
     seccompProfile:
       type: RuntimeDefault
   #! job-meter finds the runner container's cgroup through /proc.
   shareProcessNamespace: true
+  volumes:
+    - name: nixci
+      secret:
+        secretName: #@ a._.nixciSecretName
+        #! Root-owned and group-readable: ssh accepts it because the runner does not own it.
+        defaultMode: 0440
+    - name: buildkit
+      secret:
+        secretName: #@ a._.buildkitSecretName
+        defaultMode: 0440
   initContainers:
     - name: job-meter
       restartPolicy: Always
@@ -43,6 +56,21 @@ spec:
       env:
         - name: BRIGADA_WORKER
           value: /bin/Runner.Worker
+        #! Untrusted store user on daddy: jobs build there but cannot add unsigned paths.
+        #! nix-ci's build action reads this name and builds in that store.
+        - name: NIX_CI_STORE
+          value: #@ nixci_store
+        #! Rootless BuildKit on daddy for buildx's remote driver; the client
+        #! certificate and CA are in /etc/buildkit.
+        - name: BUILDKIT_HOST
+          value: #@ "tcp://{}:{}".format(a.daddyAddress, a._.buildkitPort)
+      volumeMounts:
+        - name: nixci
+          mountPath: /etc/nixci
+          readOnly: true
+        - name: buildkit
+          mountPath: /etc/buildkit
+          readOnly: true
       securityContext: #@ restricted
 #@ end
 
@@ -79,6 +107,25 @@ metadata:
   name: #@ a._.secretName
   namespace: #@ ns
 stringData: #@ { "github_app_" + k: sops("0", k) for k in ["id", "installation_id", "private_key"] }
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: #@ a._.nixciSecretName
+  namespace: #@ ns
+stringData:
+  id_ed25519: #@ sops("nixci", "ssh_key")
+---
+#! Client half of daddy's BuildKit mTLS (one-off CA, see znix modules/hosts/daddy/buildkit.nix).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: #@ a._.buildkitSecretName
+  namespace: #@ ns
+stringData:
+  ca.crt: #@ sops("buildkit", "ca_crt")
+  tls.crt: #@ sops("buildkit", "client_crt")
+  tls.key: #@ sops("buildkit", "client_key")
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -254,6 +301,16 @@ spec:
         - ipBlock:
             cidr: 0.0.0.0/0
             except: #@ private
+    - to:
+        - ipBlock:
+            cidr: #@ a.daddyAddress + "/32"
+      ports:
+        - port: 22
+          protocol: TCP
+        - port: 443
+          protocol: TCP
+        - port: #@ a._.buildkitPort
+          protocol: TCP
 ---
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMPodScrape
