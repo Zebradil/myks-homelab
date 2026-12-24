@@ -43,8 +43,6 @@ spec:
       env:
         - name: BRIGADA_WORKER
           value: /bin/Runner.Worker
-        - name: RUNNER_ROOT
-          value: /home/runner/.github-runner
       securityContext: #@ restricted
 #@ end
 
