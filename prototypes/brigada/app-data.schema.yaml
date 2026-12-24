@@ -36,8 +36,16 @@ application:
     - address: ''
       #@schema/validation min=1
       port: 0
+  #! daddy: Nix builds as `nixci` (SSH), the kasha box (HTTPS) and BuildKit (mTLS).
+  #@schema/validation min_len=1
+  daddyAddress: ''
+  #@schema/validation min_len=1
+  daddyHostKey: ''
 
   #! values shared across plugins, do not change
   _:
     secretName: arc-homelab-app-credentials
     priorityClassName: homelab-runner
+    nixciSecretName: nixci-ssh-key
+    buildkitSecretName: buildkit-client-tls
+    buildkitPort: 1234

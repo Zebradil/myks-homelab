@@ -4,10 +4,19 @@ application:
   #! renovate: datasource=docker
   image: ghcr.io/zebradil/brigada:0.1.1
   repos:
+    - Zebradil/docs-kit
+    - Zebradil/ftms-bridge
     - Zebradil/github-actions-playground
     - Zebradil/gha-runner-secret-lab
+    - Zebradil/kasha
+    - Zebradil/pult
+    - Zebradil/scry
+    - Zebradil/sito
+    - Zebradil/sklad
+    - Zebradil/slacktus
+    - Zebradil/znix
   scaleSet: homelab-brigada
-  maxJobs: 10
+  maxJobs: 50
   runner:
     #! Pulled by job pods, whose spec sits inside a ConfigMap: spelled with the pull-through cache.
     image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:c06950d982a71afbb3db3ba115d7067fdc2c18248c8ce18514308694e737a5b1
@@ -15,9 +24,15 @@ application:
   defaultSize:
     cpu: '1'
     memoryLimitGi: 6
-    memoryLimitGiByRepo: []
+    memoryLimitGiByRepo:
+      #! The check job evaluates every NixOS host in one process (`nix flake
+      #! check`): about 6 GiB with eight hosts, growing with each one added.
+      - repo: Zebradil/znix
+        memoryLimitGi: 10
   apiServer:
     - address: 10.43.0.1
       port: 443
     - address: 192.168.0.100
       port: 6443
+  daddyAddress: 192.168.0.101
+  daddyHostKey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIunTmGGD83WKotySV3vBD5aD/luU8p1sYCu8UxlyvwK

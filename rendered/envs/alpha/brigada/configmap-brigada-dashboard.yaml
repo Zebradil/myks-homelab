@@ -4689,12 +4689,12 @@ data:
             "kind": "ConstantVariable",
             "spec": {
               "current": {
-                "text": "label_set(vector(0), \"repo\", \"none\")",
-                "value": "label_set(vector(0), \"repo\", \"none\")"
+                "text": "label_set(vector(10737418240), \"repo\", \"zebradil/znix\")",
+                "value": "label_set(vector(10737418240), \"repo\", \"zebradil/znix\")"
               },
               "hide": "hideVariable",
               "name": "default_limit_by_repo",
-              "query": "label_set(vector(0), \"repo\", \"none\")",
+              "query": "label_set(vector(10737418240), \"repo\", \"zebradil/znix\")",
               "skipUrlSync": true
             }
           }

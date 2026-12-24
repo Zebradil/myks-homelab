@@ -3,9 +3,18 @@ data:
   config.yaml: |
     scaleSet: homelab-brigada
     repositories:
+    - Zebradil/docs-kit
+    - Zebradil/ftms-bridge
     - Zebradil/github-actions-playground
     - Zebradil/gha-runner-secret-lab
-    maxJobs: 10
+    - Zebradil/kasha
+    - Zebradil/pult
+    - Zebradil/scry
+    - Zebradil/sito
+    - Zebradil/sklad
+    - Zebradil/slacktus
+    - Zebradil/znix
+    maxJobs: 50
     warm: 1
     runnerVersion: 2.338.2
     podStartTimeout: 30m
@@ -17,7 +26,8 @@ data:
       default:
         cpu: "1"
         memory: 6Gi
-      memoryByRepository: {}
+      memoryByRepository:
+        Zebradil/znix: 10Gi
     podTemplate:
       spec:
         priorityClassName: homelab-runner
@@ -36,6 +46,15 @@ data:
           seccompProfile:
             type: RuntimeDefault
         shareProcessNamespace: true
+        volumes:
+        - name: nixci
+          secret:
+            secretName: nixci-ssh-key
+            defaultMode: 288
+        - name: buildkit
+          secret:
+            secretName: buildkit-client-tls
+            defaultMode: 288
         initContainers:
         - name: job-meter
           restartPolicy: Always
@@ -59,6 +78,17 @@ data:
           env:
           - name: BRIGADA_WORKER
             value: /bin/Runner.Worker
+          - name: NIX_CI_STORE
+            value: ssh-ng://nixci@192.168.0.101?ssh-key=/etc/nixci/id_ed25519&base64-ssh-public-host-key=c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUl1blRtR0dEODNXS290eVNWM3ZCRDVhRC9sdVU4cDFzWUN1OFV4bHl2d0s=
+          - name: BUILDKIT_HOST
+            value: tcp://192.168.0.101:1234
+          volumeMounts:
+          - name: nixci
+            mountPath: /etc/nixci
+            readOnly: true
+          - name: buildkit
+            mountPath: /etc/buildkit
+            readOnly: true
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
