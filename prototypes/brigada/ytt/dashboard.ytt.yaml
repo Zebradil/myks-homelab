@@ -41,7 +41,7 @@
 #! Thresholds cannot use variables. Step 1 is the memory request of a job
 #! without history; step 2, 9 GiB, is the sizing cap and stays in the JSON.
 #@ for name in ["largest_fit", "memory_free"]:
-#@   elements[name]["spec"]["vizConfig"]["spec"]["fieldConfig"]["defaults"]["thresholds"]["steps"][1]["value"] = a.defaultSize.memoryGi * gib
+#@   elements[name]["spec"]["vizConfig"]["spec"]["fieldConfig"]["defaults"]["thresholds"]["steps"][1]["value"] = a.defaultSize.memoryLimitGi * gib
 #@ end
 
 --- #@ gen_dashboard_obj("brigada-dashboard", dash)
