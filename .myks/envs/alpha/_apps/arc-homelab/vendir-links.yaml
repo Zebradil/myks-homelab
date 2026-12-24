@@ -1,12 +1,1 @@
 charts/arc: helm-gha-runner-scale-set-controller-0.15.0-c2de1487d5d4bd3d
-charts/homelab-docs-kit: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
-charts/homelab-ftms-bridge: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
-charts/homelab-gha-runner-secret-lab: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
-charts/homelab-github-actions-playground: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
-charts/homelab-kasha: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
-charts/homelab-pult: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
-charts/homelab-scry: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
-charts/homelab-sito: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
-charts/homelab-sklad: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
-charts/homelab-slacktus: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
-charts/homelab-znix: helm-gha-runner-scale-set-0.15.0-65dd0037e7afbb28
