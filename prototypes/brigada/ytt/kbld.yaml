@@ -1,0 +1,12 @@
+---
+apiVersion: kbld.k14s.io/v1alpha1
+kind: Config
+searchRules:
+  # The job pods' images are inside brigada's configuration file.
+  - keyMatcher:
+      path: [data, config.yaml]
+    updateStrategy:
+      yaml:
+        searchRules:
+          - keyMatcher:
+              name: image

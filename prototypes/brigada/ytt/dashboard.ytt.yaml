@@ -24,6 +24,7 @@
 #! Hidden constants the queries use; the JSON holds placeholders so it still
 #! imports on its own. An empty override list still has to be a valid vector.
 #@ constants = {
+#@   "daddy": a.daddyAddress + ":9100",
 #@   "default_limit": str(a.defaultSize.memoryLimitGi * gib),
 #@   "default_limit_by_repo": " or ".join(['label_set(vector({}), "repo", "{}")'.format(o.memoryLimitGi * gib, o.repo.lower()) for o in a.defaultSize.memoryLimitGiByRepo]) or 'label_set(vector(0), "repo", "none")',
 #@ }
