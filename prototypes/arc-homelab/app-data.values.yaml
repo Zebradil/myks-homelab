@@ -48,7 +48,7 @@ application:
       - znix
     runner:
       cpu: 100m
-      memoryMi: 256
+      memoryMi: 96
       memoryLimitMi: 1024
     apiServer:
       - address: 10.43.0.1

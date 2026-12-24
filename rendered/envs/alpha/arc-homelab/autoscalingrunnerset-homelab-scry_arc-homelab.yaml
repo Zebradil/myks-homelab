@@ -5,7 +5,7 @@ metadata:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
     actions.github.com/cleanup-manager-role-binding: homelab-scry-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-scry-gha-rs-manager
-    actions.github.com/values-hash: 637d60495e30c153e5372b6bff238328a911759cc253b22d480fb316a3fb98e
+    actions.github.com/values-hash: 878656b32adc2bd6f3d4fe4e47ce4e72ffd6d6c0ec6b268aa767120b9e09aa2
   labels:
     actions.github.com/scale-set-name: homelab-scry
     actions.github.com/scale-set-namespace: arc-homelab
@@ -74,7 +74,7 @@ spec:
               memory: 1024Mi
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 96Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

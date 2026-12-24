@@ -5,7 +5,7 @@ metadata:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
     actions.github.com/cleanup-manager-role-binding: homelab-sito-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-sito-gha-rs-manager
-    actions.github.com/values-hash: 73b02e7314efe122fd80739cc939ee0149af5cda7fd45610f844a20ed14d93a
+    actions.github.com/values-hash: 6b05fdc7f70fc8e4602abc5afdd141d4733e190e2cf9e68e1e88ad94cd588ce
   labels:
     actions.github.com/scale-set-name: homelab-sito
     actions.github.com/scale-set-namespace: arc-homelab
@@ -74,7 +74,7 @@ spec:
               memory: 1024Mi
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 96Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

@@ -5,7 +5,7 @@ metadata:
     a8r.io/repository: https://github.com/Zebradil/myks-homelab
     actions.github.com/cleanup-manager-role-binding: homelab-kasha-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-kasha-gha-rs-manager
-    actions.github.com/values-hash: e098c6188489fd4f8ffbd66cf99cdb6bb2d72d34c242b6dad7f1b6a045ec5a7
+    actions.github.com/values-hash: 23a03ffc3b86173874dbf892df2c7f6c739cfa7202dd0e1119ec26df7a35b06
   labels:
     actions.github.com/scale-set-name: homelab-kasha
     actions.github.com/scale-set-namespace: arc-homelab
@@ -74,7 +74,7 @@ spec:
               memory: 1024Mi
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 96Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
