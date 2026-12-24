@@ -18,6 +18,16 @@ spec:
               - 169.254.0.0/16
               - 172.16.0.0/12
               - 192.168.0.0/16
+    - ports:
+        - port: 22
+          protocol: TCP
+        - port: 443
+          protocol: TCP
+        - port: 1234
+          protocol: TCP
+      to:
+        - ipBlock:
+            cidr: 192.168.0.101/32
   podSelector:
     matchLabels:
       brigada.zebradil.dev/kind: job
