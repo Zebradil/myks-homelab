@@ -1,18 +1,8 @@
 #@data/values
 ---
 application:
-  repos:
-    - docs-kit
-    - ftms-bridge
-    - github-actions-playground
-    - gha-runner-secret-lab
-    - kasha
-    - pult
-    - scry
-    - sito
-    - sklad
-    - slacktus
-    - znix
+  #! brigada runs every repository. ARC deletes the scale sets on GitHub while its controller still runs.
+  repos: []
   githubOwner: Zebradil
   runnerLabel: homelab
   maxRunners: 50
@@ -24,11 +14,7 @@ application:
     cpu: '1'
     memoryGi: 3
     memoryLimitGi: 6
-    memoryLimitGiByRepo:
-      #! The check job evaluates every NixOS host in one process (`nix flake
-      #! check`): about 6 GiB with eight hosts, growing with each one added.
-      - repo: znix
-        memoryLimitGi: 10
+    memoryLimitGiByRepo: []
   #! Sizing controller of the job-sized-runners project, built by znix next to the
   #! runner image: writes per-job usage records (ci_job_*) to VictoriaMetrics and
   #! sizes each executor from them. `runner` above is the size of a job without history.
@@ -36,17 +22,7 @@ application:
     #! renovate: datasource=docker
     image: ghcr.io/zebradil/runner-sizer:2026.12.22.151456
   workerRelay:
-    repos:
-      - docs-kit
-      - ftms-bridge
-      - github-actions-playground
-      - kasha
-      - pult
-      - scry
-      - sito
-      - sklad
-      - slacktus
-      - znix
+    repos: []
     runner:
       cpu: 100m
       memoryMi: 96

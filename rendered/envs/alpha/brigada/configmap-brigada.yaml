@@ -30,7 +30,7 @@ data:
         Zebradil/znix: 10Gi
     podTemplate:
       spec:
-        priorityClassName: homelab-runner
+        priorityClassName: brigada-job
         affinity:
           nodeAffinity:
             requiredDuringSchedulingIgnoredDuringExecution:
