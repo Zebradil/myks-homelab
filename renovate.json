@@ -47,14 +47,6 @@
       "groupSlug": "helm"
     },
     {
-      "description": "Group arc Helm chart updates together",
-      "matchPackageNames": [
-        "ghcr.io/actions/actions-runner-controller-charts/**"
-      ],
-      "groupName": "arc",
-      "groupSlug": "arc"
-    },
-    {
       "description": "Group Harbor updates together. The chart version and the application version pin the same image tags (see prototypes/harbor/helm/harbor.yaml), so bumping one without the other resolves to a nonexistent tag.",
       "matchFileNames": [
         "prototypes/harbor/**"
@@ -79,10 +71,9 @@
       "rangeStrategy": "pin"
     },
     {
-      "description": "The homelab runner and runner-sizer images, both published by znix, change with almost every znix lock bump; one update a week is enough to keep the runner within GitHub's support window.",
+      "description": "The homelab runner image, published by znix, changes with almost every znix lock bump; one update a week is enough to keep the runner within GitHub's support window.",
       "matchPackageNames": [
-        "ghcr.io/zebradil/homelab-runner",
-        "ghcr.io/zebradil/runner-sizer"
+        "ghcr.io/zebradil/homelab-runner"
       ],
       "schedule": [
         "* 0-5 * * 1"

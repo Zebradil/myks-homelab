@@ -1,7 +1,77 @@
 apiVersion: v1
 data:
   config.yaml: |
-    scaleSet: homelab-brigada
+    ---
+    credentialsDir: /etc/brigada/app
+    listen: :8080
+    maxJobs: 50
+    podStartTimeout: 30m
+    podTemplate:
+      spec:
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+              - matchExpressions:
+                - key: node-role.kubernetes.io/control-plane
+                  operator: DoesNotExist
+        containers:
+        - env:
+          - name: BRIGADA_WORKER
+            value: /bin/Runner.Worker
+          - name: NIX_CI_STORE
+            value: ssh-ng://nixci@192.168.0.101?ssh-key=/etc/nixci/id_ed25519&base64-ssh-public-host-key=c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUl1blRtR0dEODNXS290eVNWM3ZCRDVhRC9sdVU4cDFzWUN1OFV4bHl2d0s=
+          - name: BUILDKIT_HOST
+            value: tcp://192.168.0.101:1234
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:c06950d982a71afbb3db3ba115d7067fdc2c18248c8ce18514308694e737a5b1
+          name: runner
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+          volumeMounts:
+          - mountPath: /etc/nixci
+            name: nixci
+            readOnly: true
+          - mountPath: /etc/buildkit
+            name: buildkit
+            readOnly: true
+        initContainers:
+        - command:
+          - job-meter
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:c06950d982a71afbb3db3ba115d7067fdc2c18248c8ce18514308694e737a5b1
+          name: job-meter
+          resources:
+            limits:
+              memory: 64Mi
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          restartPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+        priorityClassName: brigada-job
+        securityContext:
+          fsGroup: 1001
+          runAsGroup: 1001
+          runAsNonRoot: true
+          runAsUser: 1001
+          seccompProfile:
+            type: RuntimeDefault
+        shareProcessNamespace: true
+        volumes:
+        - name: nixci
+          secret:
+            defaultMode: 288
+            secretName: nixci-ssh-key
+        - name: buildkit
+          secret:
+            defaultMode: 288
+            secretName: buildkit-client-tls
     repositories:
     - Zebradil/docs-kit
     - Zebradil/ftms-bridge
@@ -14,86 +84,17 @@ data:
     - Zebradil/sklad
     - Zebradil/slacktus
     - Zebradil/znix
-    maxJobs: 50
-    warm: 1
     runnerVersion: 2.338.2
-    podStartTimeout: 30m
-    credentialsDir: /etc/brigada/app
-    listen: :8080
+    scaleSet: homelab-brigada
     sizing:
-      historyURL: http://vmselect-vmks-long.vmks.svc:8481/select/0/prometheus
-      importURL: http://vmagent-vmks.vmks.svc:8429/api/v1/import/prometheus
       default:
         cpu: "1"
         memory: 6Gi
+      historyURL: http://vmselect-vmks-long.vmks.svc:8481/select/0/prometheus
+      importURL: http://vmagent-vmks.vmks.svc:8429/api/v1/import/prometheus
       memoryByRepository:
         Zebradil/znix: 10Gi
-    podTemplate:
-      spec:
-        priorityClassName: brigada-job
-        affinity:
-          nodeAffinity:
-            requiredDuringSchedulingIgnoredDuringExecution:
-              nodeSelectorTerms:
-              - matchExpressions:
-                - key: node-role.kubernetes.io/control-plane
-                  operator: DoesNotExist
-        securityContext:
-          runAsNonRoot: true
-          runAsUser: 1001
-          runAsGroup: 1001
-          fsGroup: 1001
-          seccompProfile:
-            type: RuntimeDefault
-        shareProcessNamespace: true
-        volumes:
-        - name: nixci
-          secret:
-            secretName: nixci-ssh-key
-            defaultMode: 288
-        - name: buildkit
-          secret:
-            secretName: buildkit-client-tls
-            defaultMode: 288
-        initContainers:
-        - name: job-meter
-          restartPolicy: Always
-          image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:c06950d982a71afbb3db3ba115d7067fdc2c18248c8ce18514308694e737a5b1
-          command:
-          - job-meter
-          resources:
-            requests:
-              cpu: 10m
-              memory: 32Mi
-            limits:
-              memory: 64Mi
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-              - ALL
-        containers:
-        - name: runner
-          image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:c06950d982a71afbb3db3ba115d7067fdc2c18248c8ce18514308694e737a5b1
-          env:
-          - name: BRIGADA_WORKER
-            value: /bin/Runner.Worker
-          - name: NIX_CI_STORE
-            value: ssh-ng://nixci@192.168.0.101?ssh-key=/etc/nixci/id_ed25519&base64-ssh-public-host-key=c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUl1blRtR0dEODNXS290eVNWM3ZCRDVhRC9sdVU4cDFzWUN1OFV4bHl2d0s=
-          - name: BUILDKIT_HOST
-            value: tcp://192.168.0.101:1234
-          volumeMounts:
-          - name: nixci
-            mountPath: /etc/nixci
-            readOnly: true
-          - name: buildkit
-            mountPath: /etc/buildkit
-            readOnly: true
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-              - ALL
+    warm: 1
 kind: ConfigMap
 metadata:
   annotations:

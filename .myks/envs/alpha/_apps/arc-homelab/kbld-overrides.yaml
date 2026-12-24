@@ -1,7 +1,0 @@
-apiVersion: kbld.k14s.io/v1alpha1
-kind: Config
-overrides:
-    - image: ghcr.io/actions/gha-runner-scale-set-controller:0.15.0
-      newImage: oci.zebradil.dev/ghcr.io-cache/actions/gha-runner-scale-set-controller:0.15.0
-    - image: ghcr.io/zebradil/runner-sizer:2026.12.22.151456
-      newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/runner-sizer:2026.12.22.151456

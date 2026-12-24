@@ -16,7 +16,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 13a41cb4050c31206a76ded6b9beb9f54c6bddcd8ee01344e92c01fa1ded91cd
+        checksum/config: 11159156702183b57c3c3831edcddc5ae2481c8c0384cb2ac9b613bf75ef2bab
       labels:
         app.kubernetes.io/name: brigada
     spec:
@@ -76,4 +76,4 @@ spec:
         - name: app
           secret:
             defaultMode: 288
-            secretName: arc-homelab-app-credentials
+            secretName: github-app
