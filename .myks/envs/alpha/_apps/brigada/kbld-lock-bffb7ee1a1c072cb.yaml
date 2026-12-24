@@ -1,0 +1,7 @@
+apiVersion: kbld.k14s.io/v1alpha1
+kind: Config
+minimumRequiredVersion: 0.49.2
+overrides:
+- image: ghcr.io/zebradil/brigada:0.1.1
+  newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/brigada@sha256:86c2b3909ad4a13bc39dc320ca5188a2334db0c1a9f0454ecfbfbf8d6cefde92
+  preresolved: true
