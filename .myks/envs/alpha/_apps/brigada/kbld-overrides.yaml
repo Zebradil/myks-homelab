@@ -1,7 +1,7 @@
 apiVersion: kbld.k14s.io/v1alpha1
 kind: Config
 overrides:
-    - image: ghcr.io/zebradil/brigada:0.3.0
-      newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/brigada:0.3.0
+    - image: ghcr.io/zebradil/brigada:0.4.0
+      newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/brigada:0.4.0
     - image: ghcr.io/zebradil/homelab-runner:2026.12.25.014514
       newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner:2026.12.25.014514

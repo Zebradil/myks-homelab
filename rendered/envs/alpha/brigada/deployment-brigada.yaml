@@ -33,7 +33,7 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
-          image: oci.zebradil.dev/ghcr.io-cache/zebradil/brigada@sha256:190ca08eb30af7f4b242ae8f112219342901bf899972ea170a7da2821e9a31a0
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/brigada@sha256:fb39904202bf3d3605df93e71b11ac92cdbf5b92fe8d2ef8d8e931a1c62f518b
           name: brigada
           ports:
             - containerPort: 8080
