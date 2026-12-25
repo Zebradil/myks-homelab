@@ -394,86 +394,6 @@
           }
         }
       },
-      "idle_takers": {
-        "kind": "Panel",
-        "spec": {
-          "id": 4,
-          "title": "Idle takers",
-          "description": "Registered runners waiting for a job. brigada keeps one warm per repository while below maxJobs.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "A",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "expr": "sum(brigada_takers{repository=~\"$repository\", state=\"idle\"})",
-                        "legendFormat": "",
-                        "range": false,
-                        "instant": true,
-                        "refId": "A"
-                      }
-                    }
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "stat",
-            "version": "13.2.3",
-            "spec": {
-              "options": {
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "colorMode": "background",
-                "graphMode": "none",
-                "textMode": "value",
-                "justifyMode": "center",
-                "orientation": "auto"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": null,
-                        "color": "red"
-                      },
-                      {
-                        "value": 1,
-                        "color": "green"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "noValue": "0"
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
       "completed": {
         "kind": "Panel",
         "spec": {
@@ -3659,251 +3579,6 @@
           }
         }
       },
-      "runners": {
-        "kind": "Panel",
-        "spec": {
-          "id": 39,
-          "title": "Takers",
-          "description": "Busy and idle takers, stacked, against the demand GitHub reports; max is maxJobs, drawn only once demand reaches 80 % of it.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "A",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "expr": "sum(brigada_takers{repository=~\"$repository\", state=\"busy\"})",
-                        "legendFormat": "busy",
-                        "range": true,
-                        "instant": false,
-                        "refId": "A"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "B",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "expr": "sum(brigada_takers{repository=~\"$repository\", state=\"idle\"})",
-                        "legendFormat": "idle",
-                        "range": true,
-                        "instant": false,
-                        "refId": "B"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "E",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "expr": "sum(brigada_demand{repository=~\"$repository\"})",
-                        "legendFormat": "demand",
-                        "range": true,
-                        "instant": false,
-                        "refId": "E"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "F",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "expr": "(sum(brigada_max_jobs{repository=~\"$repository\"})) and on() (sum(brigada_demand{repository=~\"$repository\"}) >= 0.8 * sum(brigada_max_jobs{repository=~\"$repository\"}))",
-                        "legendFormat": "max",
-                        "range": true,
-                        "instant": false,
-                        "refId": "F"
-                      }
-                    }
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "timeseries",
-            "version": "13.2.3",
-            "spec": {
-              "options": {
-                "legend": {
-                  "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": true
-                },
-                "tooltip": {
-                  "mode": "multi",
-                  "sort": "desc"
-                }
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "custom": {
-                    "drawStyle": "line",
-                    "lineWidth": 1,
-                    "fillOpacity": 40,
-                    "showPoints": "never",
-                    "spanNulls": false,
-                    "axisSoftMin": 0,
-                    "lineInterpolation": "stepAfter",
-                    "stacking": {
-                      "mode": "normal",
-                      "group": "A"
-                    }
-                  },
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "decimals": 0
-                },
-                "overrides": [
-                  {
-                    "matcher": {
-                      "id": "byName",
-                      "options": "busy"
-                    },
-                    "properties": [
-                      {
-                        "id": "color",
-                        "value": {
-                          "mode": "fixed",
-                          "fixedColor": "blue"
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": {
-                      "id": "byName",
-                      "options": "idle"
-                    },
-                    "properties": [
-                      {
-                        "id": "color",
-                        "value": {
-                          "mode": "fixed",
-                          "fixedColor": "green"
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": {
-                      "id": "byName",
-                      "options": "demand"
-                    },
-                    "properties": [
-                      {
-                        "id": "custom.stacking",
-                        "value": {
-                          "mode": "none",
-                          "group": "A"
-                        }
-                      },
-                      {
-                        "id": "custom.fillOpacity",
-                        "value": 0
-                      },
-                      {
-                        "id": "custom.lineWidth",
-                        "value": 2
-                      },
-                      {
-                        "id": "custom.lineStyle",
-                        "value": {
-                          "fill": "dash",
-                          "dash": [
-                            10,
-                            10
-                          ]
-                        }
-                      },
-                      {
-                        "id": "color",
-                        "value": {
-                          "mode": "fixed",
-                          "fixedColor": "text"
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": {
-                      "id": "byName",
-                      "options": "max"
-                    },
-                    "properties": [
-                      {
-                        "id": "custom.stacking",
-                        "value": {
-                          "mode": "none",
-                          "group": "A"
-                        }
-                      },
-                      {
-                        "id": "custom.fillOpacity",
-                        "value": 0
-                      },
-                      {
-                        "id": "custom.lineWidth",
-                        "value": 1
-                      },
-                      {
-                        "id": "custom.lineStyle",
-                        "value": {
-                          "fill": "dash",
-                          "dash": [
-                            4,
-                            6
-                          ]
-                        }
-                      },
-                      {
-                        "id": "color",
-                        "value": {
-                          "mode": "fixed",
-                          "fixedColor": "red"
-                        }
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      },
       "infra_failures": {
         "kind": "Panel",
         "spec": {
@@ -6384,7 +6059,7 @@
                                 "spec": {
                                   "x": 0,
                                   "y": 0,
-                                  "width": 6,
+                                  "width": 8,
                                   "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
@@ -6395,9 +6070,9 @@
                               {
                                 "kind": "GridLayoutItem",
                                 "spec": {
-                                  "x": 6,
+                                  "x": 8,
                                   "y": 0,
-                                  "width": 6,
+                                  "width": 8,
                                   "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
@@ -6408,26 +6083,13 @@
                               {
                                 "kind": "GridLayoutItem",
                                 "spec": {
-                                  "x": 12,
+                                  "x": 16,
                                   "y": 0,
-                                  "width": 6,
+                                  "width": 8,
                                   "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
                                     "name": "job_pod_waiting"
-                                  }
-                                }
-                              },
-                              {
-                                "kind": "GridLayoutItem",
-                                "spec": {
-                                  "x": 18,
-                                  "y": 0,
-                                  "width": 6,
-                                  "height": 4,
-                                  "element": {
-                                    "kind": "ElementReference",
-                                    "name": "idle_takers"
                                   }
                                 }
                               },
@@ -7102,33 +6764,6 @@
                                   "element": {
                                     "kind": "ElementReference",
                                     "name": "services_top"
-                                  }
-                                }
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "kind": "RowsLayoutRow",
-                      "spec": {
-                        "title": "Takers",
-                        "collapse": false,
-                        "layout": {
-                          "kind": "GridLayout",
-                          "spec": {
-                            "items": [
-                              {
-                                "kind": "GridLayoutItem",
-                                "spec": {
-                                  "x": 0,
-                                  "y": 0,
-                                  "width": 24,
-                                  "height": 8,
-                                  "element": {
-                                    "kind": "ElementReference",
-                                    "name": "runners"
                                   }
                                 }
                               }

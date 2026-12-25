@@ -30,6 +30,12 @@ application:
       - repo: ''
         #@schema/validation min=1
         memoryLimitGi: 0
+  #! Memory limit of a job with history: this times its highest working set.
+  #@schema/validation min=1
+  memoryFactor: 0.0
+  #! Memory limit after an OOM kill: this times the limit that killed the job. Must be above 1.
+  #@schema/validation min=1
+  oomFactor: 0.0
   #! The `kubernetes` Service and the k3s server behind it.
   apiServer:
     #@schema/validation min_len=1
