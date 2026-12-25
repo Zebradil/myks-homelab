@@ -26,11 +26,6 @@ application:
   defaultSize:
     cpu: '1'
     memoryLimitGi: 6
-    memoryLimitGiByRepo:
-      #! The check job evaluates every NixOS host in one process (`nix flake
-      #! check`): about 6 GiB with eight hosts, growing with each one added.
-      - repo: Zebradil/znix
-        memoryLimitGi: 10
   apiServer:
     - address: 10.43.0.1
       port: 443
