@@ -43,8 +43,6 @@ spec:
     fsGroup: 1001
     seccompProfile:
       type: RuntimeDefault
-  #! job-meter finds the runner container's cgroup through /proc.
-  shareProcessNamespace: true
   volumes:
     - name: nixci
       secret:
@@ -55,13 +53,6 @@ spec:
       secret:
         secretName: #@ a._.buildkitSecretName
         defaultMode: 0440
-  initContainers:
-    - name: job-meter
-      restartPolicy: Always
-      image: #@ a.runner.image
-      command: [job-meter]
-      resources: #@ res("10m", "32Mi", "64Mi")
-      securityContext: #@ restricted
   containers:
     - name: runner
       image: #@ a.runner.image

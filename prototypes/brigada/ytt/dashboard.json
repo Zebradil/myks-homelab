@@ -717,7 +717,7 @@
         "spec": {
           "id": 8,
           "title": "Jobs without a usage record",
-          "description": "Jobs whose job-meter left no record (evicted pod, lost node, very short job): no working set, so they cannot size future runs. Over the selected time range.",
+          "description": "Jobs whose agent left no measurement (OOM kill, evicted pod, lost node): no working set, so they cannot size future runs. Over the selected time range.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2387,7 +2387,7 @@
         "spec": {
           "id": 22,
           "title": "Complete",
-          "description": "Share of runs with a job-meter record (working set, CPU, duration). Runs without one size nothing and count in no figure but OOM kills.",
+          "description": "Share of runs that the agent measured (working set, CPU, duration). Runs without one size nothing and count in no figure but OOM kills.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3553,7 +3553,7 @@
         "spec": {
           "id": 31,
           "title": "Memory requested by brigada",
-          "description": "Memory requests of brigada's pods on each worker node, job-meter sidecars included, against the requests of everything else (dashed).",
+          "description": "Memory requests of brigada's pods on each worker node, against the requests of everything else (dashed).",
           "links": [],
           "data": {
             "kind": "QueryGroup",

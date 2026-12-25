@@ -14,7 +14,6 @@ application:
   #@schema/validation min=1
   maxJobs: 0
   runner:
-    #! The job-meter sidecar runs it too.
     #@schema/validation min_len=1
     image: ''
     #! The version of the Runner.Worker inside the image, reported to GitHub.

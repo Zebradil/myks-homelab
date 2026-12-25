@@ -37,23 +37,6 @@ data:
           - mountPath: /etc/buildkit
             name: buildkit
             readOnly: true
-        initContainers:
-        - command:
-          - job-meter
-          image: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:c06950d982a71afbb3db3ba115d7067fdc2c18248c8ce18514308694e737a5b1
-          name: job-meter
-          resources:
-            limits:
-              memory: 64Mi
-            requests:
-              cpu: 10m
-              memory: 32Mi
-          restartPolicy: Always
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-              - ALL
         priorityClassName: brigada-job
         securityContext:
           fsGroup: 1001
@@ -62,7 +45,6 @@ data:
           runAsUser: 1001
           seccompProfile:
             type: RuntimeDefault
-        shareProcessNamespace: true
         volumes:
         - name: nixci
           secret:
