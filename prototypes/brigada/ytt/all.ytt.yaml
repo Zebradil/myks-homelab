@@ -93,6 +93,8 @@ sizing:
     cpu: #@ a.defaultSize.cpu
     memory: #@ "{}Gi".format(a.defaultSize.memoryLimitGi)
   memoryByRepository: #@ {o.repo: "{}Gi".format(o.memoryLimitGi) for o in a.defaultSize.memoryLimitGiByRepo}
+  memoryFactor: #@ a.memoryFactor
+  oomFactor: #@ a.oomFactor
 podTemplate: #@ pod_template()
 #@ end
 

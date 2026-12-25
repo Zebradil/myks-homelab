@@ -2,7 +2,7 @@
 ---
 application:
   #! renovate: datasource=docker
-  image: ghcr.io/zebradil/brigada:0.2.0
+  image: ghcr.io/zebradil/brigada:0.3.0
   repos:
     - Zebradil/docs-kit
     - Zebradil/ftms-bridge
@@ -26,6 +26,8 @@ application:
   defaultSize:
     cpu: '1'
     memoryLimitGi: 6
+  memoryFactor: 1.25
+  oomFactor: 2
   apiServer:
     - address: 10.43.0.1
       port: 443
