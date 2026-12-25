@@ -2,8 +2,8 @@ apiVersion: kbld.k14s.io/v1alpha1
 kind: Config
 minimumRequiredVersion: 0.49.2
 overrides:
-- image: ghcr.io/zebradil/brigada:0.1.1
-  newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/brigada@sha256:86c2b3909ad4a13bc39dc320ca5188a2334db0c1a9f0454ecfbfbf8d6cefde92
+- image: ghcr.io/zebradil/brigada:sha-facc55c61bd76698a18bcd8917cacf5d4f9df334
+  newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/brigada@sha256:12158b44fdacdba19145261fe03d1a7ec73c73de1dc055eb00bdc9b82cb9a4f4
   preresolved: true
 - image: ghcr.io/zebradil/homelab-runner:2026.12.22.010504
   newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/homelab-runner@sha256:c06950d982a71afbb3db3ba115d7067fdc2c18248c8ce18514308694e737a5b1
