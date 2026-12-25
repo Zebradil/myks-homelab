@@ -16,7 +16,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 5002a07e425a9e2323fdb98cbe5415392cffaa102dbdb08fa31ad99293fe6a1b
+        checksum/config: 75223a493a7dae3134e542c0767d59f23f5949d3197363c5812c201ca8bf0598
       labels:
         app.kubernetes.io/name: brigada
     spec:
