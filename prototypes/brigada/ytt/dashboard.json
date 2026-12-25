@@ -707,7 +707,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "max by (repository, job) (brigada_job_info{repository=~\"$repository\"}) or label_set((sum by (repository, job) (increase(brigada_jobs_completed_total{repository=~\"$repository\", result=\"succeeded\"}[$__interval])) > 0) * 0 + 2, \"src\", \"ok\") or label_set((sum by (repository, job) (increase(brigada_jobs_completed_total{repository=~\"$repository\", result!=\"succeeded\"}[$__interval])) > 0) * 0 + 3, \"src\", \"failed\")",
+                        "expr": "max by (repository, job) (max by (repository, job) (brigada_job_info{repository=~\"$repository\"}) or label_set((sum by (repository, job) (increase(brigada_jobs_completed_total{repository=~\"$repository\", result=\"succeeded\"}[$__interval])) > 0) * 0 + 2, \"src\", \"ok\") or label_set((sum by (repository, job) (increase(brigada_jobs_completed_total{repository=~\"$repository\", result!=\"succeeded\"}[$__interval])) > 0) * 0 + 3, \"src\", \"failed\"))",
                         "legendFormat": "{{repository}} · {{job}}",
                         "range": true,
                         "instant": false,
