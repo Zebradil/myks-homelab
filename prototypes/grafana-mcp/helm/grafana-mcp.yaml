@@ -14,7 +14,8 @@ serverAuth:
   tokenSecret:
     name: #@ name
     key: server-token
-#! Viewer service account plus no write tools: the model can read and query, never change Grafana.
+#! The service account is a Viewer with Edit on the "Agent sandbox" folder only, so Grafana itself rejects a
+#! save anywhere else. update_dashboard is the single write tool, enabled in extraArgs.
 disableWrite: true
 #! Categories for backends this Grafana does not have; their tools would only fill the model's context.
 disabledCategories:
@@ -34,7 +35,6 @@ disabledCategories:
   - provisioning
   - pyroscope
   - quickwit
-  - rendering
   - sql
   - tempo
   - xray
@@ -47,6 +47,7 @@ allowedHosts:
 #! The image entrypoint selects SSE; a later flag wins, and only streamable-http passes per-request headers.
 extraArgs:
   - --transport=streamable-http
+  - --enable-write-tools=update_dashboard
   #! Reports to Grafana Labs are on by default, and restrict-egress would block each one anyway.
   - --usage-stats=disabled
 resources: #@ res("10m", "64Mi", "256Mi")
