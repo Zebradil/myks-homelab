@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Upload dashboard drafts straight from disk to the "Agent sandbox" folder of the live Grafana.
+#
+#   hack/grafana-sandbox push <dashboard.json>   # create or overwrite the draft, print its URL
+#   hack/grafana-sandbox delete <uid>            # delete a draft
+#
+# Drafts get the UID sandbox-<dashboard UID>. The token is the one Grafana MCP uses; its service
+# account can write to the sandbox folder only, so Grafana rejects anything outside it.
+set -euo pipefail
+# Without this, bash ignores failures inside $(...).
+shopt -s inherit_errexit
+
+URL=https://grafana.lan.zebradil.dev
+FOLDER=eg8d6gfjqh9fkf
+SECRETS=$(dirname "${BASH_SOURCE[0]}")/../prototypes/grafana-mcp/static/0.sops.yaml
+
+die() { echo "error: $*" >&2; exit 1; }
+usage() { die "usage: ${0##*/} push <dashboard.json> | delete <uid>"; }
+
+# Grafana accepts at most 40 characters. The character check also keeps "../" out of the request path.
+draft_uid() {
+  [[ $1 =~ ^[A-Za-z0-9_-]+$ ]] || die "invalid dashboard UID: '$1'"
+  local uid=sandbox-${1#sandbox-}
+  echo "${uid:0:40}"
+}
+
+# api <method> <path>, request body on stdin. Prints the response only when the request fails.
+api() {
+  local token response
+  token=$(sops decrypt --extract '["grafana_token"]' "$SECRETS") || die "cannot decrypt the Grafana token"
+  # A file descriptor keeps the token out of the process list.
+  response=$(curl --silent --show-error --fail-with-body --max-time 30 --request "$1" "$URL$2" \
+    --header @<(printf 'Authorization: Bearer %s\n' "$token") \
+    --header 'Content-Type: application/json' --data-binary @-) || die "$1 $2 failed: $response"
+}
+
+push() {
+  local file=$1 uid version body
+  uid=$(jq -r '.metadata.name // .uid // ""' "$file")
+  uid=$(draft_uid "$uid")
+  version=$(jq -r '.apiVersion // ""' "$file")
+  if [[ $version ]]; then
+    body=$(jq --arg uid "$uid" --arg folder "$FOLDER" \
+      '.metadata = {name: $uid, annotations: {"grafana.app/folder": $folder}}' "$file")
+    api PUT "/apis/$version/namespaces/default/dashboards/$uid" <<< "$body"
+  else
+    body=$(jq --arg uid "$uid" --arg folder "$FOLDER" \
+      '{dashboard: (. + {id: null, uid: $uid}), folderUid: $folder, overwrite: true}' "$file")
+    api POST /api/dashboards/db <<< "$body"
+  fi
+  echo "$URL/d/$uid"
+}
+
+delete() {
+  local uid
+  uid=$(draft_uid "$1")
+  api DELETE "/api/dashboards/uid/$uid" < /dev/null
+  echo "deleted $uid"
+}
+
+[[ $# == 2 ]] || usage
+case $1 in
+  push) push "$2" ;;
+  delete) delete "$2" ;;
+  *) usage ;;
+esac
