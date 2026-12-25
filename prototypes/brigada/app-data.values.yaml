@@ -2,7 +2,7 @@
 ---
 application:
   #! renovate: datasource=docker
-  image: ghcr.io/zebradil/brigada:0.1.1
+  image: ghcr.io/zebradil/brigada:sha-facc55c61bd76698a18bcd8917cacf5d4f9df334
   repos:
     - Zebradil/docs-kit
     - Zebradil/ftms-bridge
