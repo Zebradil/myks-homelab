@@ -1958,12 +1958,12 @@
           }
         }
       },
-      "gate_overprovision": {
+      "sizing_overprovision": {
         "kind": "Panel",
         "spec": {
           "id": 18,
           "title": "Memory overprovision",
-          "description": "Memory limit ÷ largest working set − 1, weighted by job duration: how much more memory jobs reserve than they use at their peak. Lower is better; 0 % leaves no headroom. A memory factor of 1.25 alone gives about 25 %; jobs without history and runs that use less than earlier ones add to it. Approximate: each job key's means stand in for its per-run values. The playground is left out.",
+          "description": "Memory limit, which equals the request, ÷ largest working set − 1, weighted by job duration: how much more memory jobs reserve than they use at their peak. Lower is better; 0 % leaves no headroom. A memory factor of 1.25 alone gives about 25 %; jobs without history and runs that use less than earlier ones add to it. Approximate: each job key's means stand in for its per-run values. The playground is left out.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2044,92 +2044,12 @@
           }
         }
       },
-      "gate_exceeded": {
-        "kind": "Panel",
-        "spec": {
-          "id": 19,
-          "title": "Exceeded runs",
-          "description": "Runs whose working set outgrew the limit recommended for them, or that were OOM-killed at a limit no lower than it: each would have been OOM-killed with the recommendation applied. The gate needs 0. Approximate: the recorded recommendations come from whichever sizing rule ran at the time, so start the time range after the current rule's deploy; the gate replay over the raw records stays the authority. The playground is left out.",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "A",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "expr": "sum(sum_over_time(ci_job_recommendation_exceeded{repo=~\"(?i)($repository)\", repo!~\".+/github-actions-playground\"}[$__range])) or vector(0)",
-                        "legendFormat": "",
-                        "range": false,
-                        "instant": true,
-                        "refId": "A"
-                      }
-                    }
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "stat",
-            "version": "13.2.3",
-            "spec": {
-              "options": {
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "colorMode": "background",
-                "graphMode": "none",
-                "textMode": "value",
-                "justifyMode": "center",
-                "orientation": "auto"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": null,
-                        "color": "green"
-                      },
-                      {
-                        "value": 1,
-                        "color": "red"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "noValue": "0"
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "gate_oom": {
+      "sizing_oom": {
         "kind": "Panel",
         "spec": {
           "id": 20,
-          "title": "OOM baseline",
-          "description": "Runs OOM-killed at the size they actually ran with: the baseline the recommendation must not be worse than. The playground is left out.",
+          "title": "OOM-killed runs",
+          "description": "Runs the kernel killed at the memory size brigada gave them. Lower is better: the next runs of a killed job get more memory. The playground is left out.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2204,12 +2124,12 @@
           }
         }
       },
-      "gate_runs": {
+      "sizing_runs": {
         "kind": "Panel",
         "spec": {
           "id": 21,
           "title": "Runs",
-          "description": "Runs with a size recommendation over the selected time range; the figures to the left rest on them. The playground is left out.",
+          "description": "Runs brigada sized over the selected time range. The playground is left out.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2280,7 +2200,7 @@
           }
         }
       },
-      "gate_complete": {
+      "sizing_complete": {
         "kind": "Panel",
         "spec": {
           "id": 22,
@@ -2370,7 +2290,7 @@
         "spec": {
           "id": 23,
           "title": "Job keys",
-          "description": "Per job key (repository, workflow, job display name), from the per-job records over the selected time range. Workflow: the file that defines the job, as repository/file; for a reusable workflow that can be another repository than the one the job ran for. Max used: the largest working set of a run; Limit: the memory limit of the last run; Recommended and Rec. CPU: the last recommendation; Exceeded: runs whose working set outgrew the recommendation, or OOM-killed at a limit no lower than it.",
+          "description": "Per job key (repository, workflow, job display name), from the per-job records over the selected time range. Workflow: the file that defines the job, as repository/file; for a reusable workflow that can be another repository than the one the job ran for. Max used: the largest working set of a run; Memory size: the memory request of the last run, which equals its limit; Used ÷ size: near 100 % the job is close to an OOM kill; CPU request: the last run's, jobs have no CPU limit.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2479,46 +2399,6 @@
                 {
                   "kind": "PanelQuery",
                   "spec": {
-                    "refId": "rec",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "expr": "max by (repo, workflow, job) (last_over_time(ci_job_recommended_memory_limit_bytes{repo=~\"(?i)($repository)\"}[$__range]))",
-                        "legendFormat": "",
-                        "range": false,
-                        "instant": true,
-                        "refId": "rec",
-                        "format": "table"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "exceeded",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "expr": "sum by (repo, workflow, job) (sum_over_time(ci_job_recommendation_exceeded{repo=~\"(?i)($repository)\"}[$__range]))",
-                        "legendFormat": "",
-                        "range": false,
-                        "instant": true,
-                        "refId": "exceeded",
-                        "format": "table"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
                     "refId": "cpu",
                     "hidden": false,
                     "query": {
@@ -2582,10 +2462,8 @@
                         "Value #ws": 5,
                         "Value #applied": 6,
                         "Value #share": 7,
-                        "Value #rec": 8,
-                        "Value #exceeded": 9,
-                        "Value #cpu": 10,
-                        "Value #dur": 11
+                        "Value #cpu": 8,
+                        "Value #dur": 9
                       },
                       "renameByName": {
                         "repo": "Repository",
@@ -2594,11 +2472,9 @@
                         "Value #runs": "Runs",
                         "Value #oom": "OOM kills",
                         "Value #ws": "Max used",
-                        "Value #applied": "Limit",
-                        "Value #share": "Used ÷ limit",
-                        "Value #rec": "Recommended",
-                        "Value #exceeded": "Exceeded",
-                        "Value #cpu": "Rec. CPU",
+                        "Value #applied": "Memory size",
+                        "Value #share": "Used ÷ size",
+                        "Value #cpu": "CPU request",
                         "Value #dur": "Mean duration"
                       }
                     }
@@ -2634,7 +2510,7 @@
                   {
                     "matcher": {
                       "id": "byRegexp",
-                      "options": "^(Max used|Limit|Recommended)$"
+                      "options": "^(Max used|Memory size)$"
                     },
                     "properties": [
                       {
@@ -2650,7 +2526,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Used ÷ limit"
+                      "options": "Used ÷ size"
                     },
                     "properties": [
                       {
@@ -2716,38 +2592,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Exceeded"
-                    },
-                    "properties": [
-                      {
-                        "id": "thresholds",
-                        "value": {
-                          "mode": "absolute",
-                          "steps": [
-                            {
-                              "value": null,
-                              "color": "transparent"
-                            },
-                            {
-                              "value": 1,
-                              "color": "red"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "id": "custom.cellOptions",
-                        "value": {
-                          "type": "color-background",
-                          "mode": "basic"
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": {
-                      "id": "byName",
-                      "options": "Rec. CPU"
+                      "options": "CPU request"
                     },
                     "properties": [
                       {
@@ -2830,7 +2675,7 @@
         "spec": {
           "id": 24,
           "title": "Runs of the selected jobs",
-          "description": "One point per run: its largest working set, the limit it ran with, and the limit recommended for it. Pick jobs with the Sizing job variable.",
+          "description": "One point per run: its largest working set and the memory size (request = limit) it ran with. Pick jobs with the Sizing job variable.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2866,29 +2711,10 @@
                       "version": "v0",
                       "spec": {
                         "expr": "max by (repo, job) (last_over_time(ci_job_memory_limit_bytes{repo=~\"(?i)($repository)\", job=~\"$ci_job\"}[$__interval]))",
-                        "legendFormat": "{{job}} applied limit",
+                        "legendFormat": "{{job}} memory size",
                         "range": true,
                         "instant": false,
                         "refId": "B"
-                      }
-                    }
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "refId": "C",
-                    "hidden": false,
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "expr": "max by (repo, job) (last_over_time(ci_job_recommended_memory_limit_bytes{repo=~\"(?i)($repository)\", job=~\"$ci_job\"}[$__interval]))",
-                        "legendFormat": "{{job}} recommended",
-                        "range": true,
-                        "instant": false,
-                        "refId": "C"
                       }
                     }
                   }
@@ -6385,7 +6211,7 @@
                     {
                       "kind": "RowsLayoutRow",
                       "spec": {
-                        "title": "Predictor gate (approximate)",
+                        "title": "Fit of the job sizes",
                         "collapse": false,
                         "layout": {
                           "kind": "GridLayout",
@@ -6396,63 +6222,50 @@
                                 "spec": {
                                   "x": 0,
                                   "y": 0,
-                                  "width": 6,
+                                  "width": 7,
                                   "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
-                                    "name": "gate_overprovision"
+                                    "name": "sizing_overprovision"
                                   }
                                 }
                               },
                               {
                                 "kind": "GridLayoutItem",
                                 "spec": {
-                                  "x": 6,
+                                  "x": 7,
+                                  "y": 0,
+                                  "width": 7,
+                                  "height": 4,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "sizing_oom"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 14,
                                   "y": 0,
                                   "width": 5,
                                   "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
-                                    "name": "gate_exceeded"
+                                    "name": "sizing_runs"
                                   }
                                 }
                               },
                               {
                                 "kind": "GridLayoutItem",
                                 "spec": {
-                                  "x": 11,
+                                  "x": 19,
                                   "y": 0,
                                   "width": 5,
                                   "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
-                                    "name": "gate_oom"
-                                  }
-                                }
-                              },
-                              {
-                                "kind": "GridLayoutItem",
-                                "spec": {
-                                  "x": 16,
-                                  "y": 0,
-                                  "width": 4,
-                                  "height": 4,
-                                  "element": {
-                                    "kind": "ElementReference",
-                                    "name": "gate_runs"
-                                  }
-                                }
-                              },
-                              {
-                                "kind": "GridLayoutItem",
-                                "spec": {
-                                  "x": 20,
-                                  "y": 0,
-                                  "width": 4,
-                                  "height": 4,
-                                  "element": {
-                                    "kind": "ElementReference",
-                                    "name": "gate_complete"
+                                    "name": "sizing_complete"
                                   }
                                 }
                               }
