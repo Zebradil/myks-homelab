@@ -75,6 +75,8 @@ data:
       historyURL: http://vmselect-vmks-long.vmks.svc:8481/select/0/prometheus
       importURL: http://vmagent-vmks.vmks.svc:8429/api/v1/import/prometheus
       memoryByRepository: {}
+      memoryFactor: 1.25
+      oomFactor: 2
     warm: 1
 kind: ConfigMap
 metadata:
