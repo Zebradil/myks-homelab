@@ -16,7 +16,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 11159156702183b57c3c3831edcddc5ae2481c8c0384cb2ac9b613bf75ef2bab
+        checksum/config: 5002a07e425a9e2323fdb98cbe5415392cffaa102dbdb08fa31ad99293fe6a1b
       labels:
         app.kubernetes.io/name: brigada
     spec:
@@ -33,7 +33,7 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
-          image: oci.zebradil.dev/ghcr.io-cache/zebradil/brigada@sha256:12158b44fdacdba19145261fe03d1a7ec73c73de1dc055eb00bdc9b82cb9a4f4
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/brigada@sha256:efc0ecc400ebb3f7abd0d80a42e5fbc4de86f967ac2a4b9b46b633ae8d609a97
           name: brigada
           ports:
             - containerPort: 8080
