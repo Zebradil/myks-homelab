@@ -2,7 +2,7 @@ addressType: IPv4
 apiVersion: discovery.k8s.io/v1
 endpoints:
   - addresses:
-      - 192.168.1.170
+      - 192.168.1.171
     conditions:
       ready: true
       serving: true

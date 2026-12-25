@@ -30,7 +30,7 @@ ports:
     port: 80
 endpoints:
   - addresses:
-      - 192.168.1.170
+      - 192.168.1.171
     conditions:
       ready: true
       serving: true
