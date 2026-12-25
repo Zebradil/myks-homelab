@@ -103,15 +103,18 @@ Custom myks plugins loaded automatically via `.myks.yaml`. `argo-refresh` trigge
 
 ## Testing Grafana Dashboards
 
-Test dashboards in the live Grafana through the `grafana` MCP server, not in a local instance. Use a local Grafana only
-for what the live one cannot show safely: version upgrades, plugins, `grafana.ini` and sidecar provisioning.
+Test dashboards in the live Grafana with `grafana-sandbox` (installed by znix, see its `grafana-sandbox` skill), not in a
+local instance. Use a local Grafana only for what the live one cannot show safely: version upgrades, plugins,
+`grafana.ini` and sidecar provisioning.
 
-1. Save the draft with `update_dashboard` to the "Agent sandbox" folder (UID `eg8d6gfjqh9fkf`), the only place the
-   service account can write. Use the UID `sandbox-<dashboard>`, never the UID of the provisioned dashboard, and
-   overwrite that draft on each iteration: there is no delete tool.
-2. Check the result with `get_panel_image`.
-3. Commit the final JSON to the app's prototype with its real UID. Git is the source of truth; sandbox drafts are
-   disposable.
+1. `grafana-sandbox push <dashboard.json>` uploads the draft as `sandbox-<UID>` to the "Agent sandbox" folder (UID
+   `eg8d6gfjqh9fkf`), the only place its service account can write.
+2. `grafana-sandbox shot <uid> <file.png>` renders it. Check the screenshot.
+3. Commit the final JSON to the app's prototype with its real UID, then run `grafana-sandbox delete <uid>`. Git is the
+   source of truth.
+
+Without `grafana-sandbox`, use `update_dashboard` and `get_panel_image` of the `grafana` MCP server with the same folder
+and UID prefix.
 
 ## Linting
 
