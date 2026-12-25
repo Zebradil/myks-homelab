@@ -7428,12 +7428,12 @@ data:
             "kind": "ConstantVariable",
             "spec": {
               "current": {
-                "text": "label_set(vector(10737418240), \"repo\", \"zebradil/znix\")",
-                "value": "label_set(vector(10737418240), \"repo\", \"zebradil/znix\")"
+                "text": "label_set(vector(0), \"repo\", \"none\")",
+                "value": "label_set(vector(0), \"repo\", \"none\")"
               },
               "hide": "hideVariable",
               "name": "default_limit_by_repo",
-              "query": "label_set(vector(10737418240), \"repo\", \"zebradil/znix\")",
+              "query": "label_set(vector(0), \"repo\", \"none\")",
               "skipUrlSync": true
             }
           }
