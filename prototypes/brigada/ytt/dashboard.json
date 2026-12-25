@@ -2811,6 +2811,21 @@
                       {
                         "id": "custom.width",
                         "value": 110
+                      },
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "type": "regex",
+                            "options": {
+                              "pattern": ".*/(.+)\\.ya?ml",
+                              "result": {
+                                "text": "$1",
+                                "index": 0
+                              }
+                            }
+                          }
+                        ]
                       }
                     ]
                   },

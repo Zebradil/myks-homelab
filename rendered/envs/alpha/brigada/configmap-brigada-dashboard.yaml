@@ -2220,6 +2220,21 @@ data:
                           {
                             "id": "custom.width",
                             "value": 110
+                          },
+                          {
+                            "id": "mappings",
+                            "value": [
+                              {
+                                "options": {
+                                  "pattern": ".*/(.+)\\.ya?ml",
+                                  "result": {
+                                    "index": 0,
+                                    "text": "$1"
+                                  }
+                                },
+                                "type": "regex"
+                              }
+                            ]
                           }
                         ]
                       },
