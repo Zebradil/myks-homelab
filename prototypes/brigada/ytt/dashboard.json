@@ -129,32 +129,6 @@
             "value": "192.168.0.101:9100"
           }
         }
-      },
-      {
-        "kind": "ConstantVariable",
-        "spec": {
-          "name": "default_limit",
-          "query": "6442450944",
-          "hide": "hideVariable",
-          "skipUrlSync": true,
-          "current": {
-            "text": "6442450944",
-            "value": "6442450944"
-          }
-        }
-      },
-      {
-        "kind": "ConstantVariable",
-        "spec": {
-          "name": "default_limit_by_repo",
-          "query": "label_set(vector(0), \"repo\", \"none\")",
-          "hide": "hideVariable",
-          "skipUrlSync": true,
-          "current": {
-            "text": "label_set(vector(0), \"repo\", \"none\")",
-            "value": "label_set(vector(0), \"repo\", \"none\")"
-          }
-        }
       }
     ],
     "elements": {
@@ -1984,12 +1958,12 @@
           }
         }
       },
-      "gate_cut": {
+      "gate_overprovision": {
         "kind": "Panel",
         "spec": {
           "id": 18,
-          "title": "Reserved memory cut",
-          "description": "1 − applied ÷ default memory limit, weighted by job duration (GiB·s): what sizing jobs from their history saves against giving each the configured default. Runs without history ran at the default and pull it towards 0. The gate needs 30 %. Approximate: each job key's mean limit stands in for its per-run limit. The playground is left out.",
+          "title": "Memory overprovision",
+          "description": "Memory limit ÷ largest working set − 1, weighted by job duration: how much more memory jobs reserve than they use at their peak. Lower is better; 0 % leaves no headroom. A memory factor of 1.25 alone gives about 25 %; jobs without history and runs that use less than earlier ones add to it. Approximate: each job key's means stand in for its per-run values. The playground is left out.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2005,7 +1979,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "1 - sum(sum_over_time(ci_job_duration_seconds{repo=~\"(?i)($repository)\", repo!~\".+/github-actions-playground\"}[$__range]) * on(repo, workflow, job) avg_over_time(ci_job_memory_limit_bytes{repo=~\"(?i)($repository)\", repo!~\".+/github-actions-playground\"}[$__range])) / sum((sum_over_time(ci_job_duration_seconds{repo=~\"(?i)($repository)\", repo!~\".+/github-actions-playground\"}[$__range]) * on(repo) group_left() (${default_limit_by_repo:raw})) or (sum_over_time(ci_job_duration_seconds{repo=~\"(?i)($repository)\", repo!~\".+/github-actions-playground\"}[$__range]) * $default_limit))",
+                        "expr": "sum(sum_over_time(ci_job_duration_seconds{repo=~\"(?i)($repository)\", repo!~\".+/github-actions-playground\"}[$__range]) * on(repo, workflow, job) avg_over_time(ci_job_memory_limit_bytes{repo=~\"(?i)($repository)\", repo!~\".+/github-actions-playground\"}[$__range])) / sum(sum_over_time(ci_job_duration_seconds{repo=~\"(?i)($repository)\", repo!~\".+/github-actions-playground\"}[$__range]) * on(repo, workflow, job) avg_over_time(ci_job_memory_working_set_max_bytes{repo=~\"(?i)($repository)\", repo!~\".+/github-actions-playground\"}[$__range])) - 1",
                         "legendFormat": "",
                         "range": false,
                         "instant": true,
@@ -2045,11 +2019,15 @@
                     "steps": [
                       {
                         "value": null,
-                        "color": "red"
+                        "color": "green"
                       },
                       {
-                        "value": 0.3,
-                        "color": "green"
+                        "value": 0.5,
+                        "color": "orange"
+                      },
+                      {
+                        "value": 1,
+                        "color": "red"
                       }
                     ]
                   },
@@ -2057,7 +2035,7 @@
                     "mode": "thresholds"
                   },
                   "noValue": "–",
-                  "decimals": 1,
+                  "decimals": 0,
                   "unit": "percentunit"
                 },
                 "overrides": []
@@ -2392,7 +2370,7 @@
         "spec": {
           "id": 23,
           "title": "Job keys",
-          "description": "Per job key (repository, workflow, job display name), from the per-job records over the selected time range. Max used: the largest working set of a run; Limit: the memory limit of the last run; Recommended and Rec. CPU: the last recommendation; Exceeded: runs whose working set outgrew the recommendation, or OOM-killed at a limit no lower than it.",
+          "description": "Per job key (repository, workflow, job display name), from the per-job records over the selected time range. Workflow: the file that defines the job, as repository/file; for a reusable workflow that can be another repository than the one the job ran for. Max used: the largest working set of a run; Limit: the memory limit of the last run; Recommended and Rec. CPU: the last recommendation; Exceeded: runs whose working set outgrew the recommendation, or OOM-killed at a limit no lower than it.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2810,7 +2788,22 @@
                     "properties": [
                       {
                         "id": "custom.width",
-                        "value": 110
+                        "value": 180
+                      },
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "type": "regex",
+                            "options": {
+                              "pattern": ".*/([^/]+)/\\.github/workflows/(.+)\\.ya?ml",
+                              "result": {
+                                "text": "$1/$2",
+                                "index": 0
+                              }
+                            }
+                          }
+                        ]
                       }
                     ]
                   },
@@ -6407,7 +6400,7 @@
                                   "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
-                                    "name": "gate_cut"
+                                    "name": "gate_overprovision"
                                   }
                                 }
                               },
