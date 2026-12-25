@@ -1,3 +1,4 @@
+#@ load("@ytt:data", "data")
 #@ load("secrets.star", "sops")
 #@ load("util.star", res="resources")
 ---
@@ -34,6 +35,18 @@ grafana:
   ingress:
     hosts:
       - grafana.lan.zebradil.dev
+  #! Lets agents see the dashboards they draft: Grafana MCP returns panel screenshots through it.
+  imageRenderer:
+    enabled: true
+    existingSecret: #@ data.values.application._.imageRendererSecretName
+    image:
+      #! renovate: datasource=docker depName=grafana/grafana-image-renderer
+      tag: v5.12.15
+      pullPolicy: IfNotPresent
+    #! The browser opens dashboards written by agents, so it may reach nothing but Grafana.
+    networkPolicy:
+      limitEgress: true
+    resources: #@ res("10m", "256Mi", "1Gi")
   initChownData:
     enabled: true
     resources: #@ res("10m", "16Mi", "64Mi")

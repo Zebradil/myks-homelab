@@ -126,6 +126,15 @@ spec:
                 configMapKeyRef:
                   key: plugins
                   name: vmks-grafana
+            - name: GF_RENDERING_SERVER_URL
+              value: http://vmks-grafana-image-renderer.vmks:8081/render
+            - name: GF_RENDERING_CALLBACK_URL
+              value: http://vmks-grafana.vmks:80/
+            - name: GF_RENDERING_RENDERER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: token
+                  name: vmks-image-renderer
             - name: GF_PATHS_DATA
               value: /var/lib/grafana/
             - name: GF_PATHS_LOGS

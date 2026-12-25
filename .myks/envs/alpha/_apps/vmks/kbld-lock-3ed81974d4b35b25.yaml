@@ -2,6 +2,9 @@ apiVersion: kbld.k14s.io/v1alpha1
 kind: Config
 minimumRequiredVersion: 0.49.2
 overrides:
+- image: docker.io/grafana/grafana-image-renderer:v5.12.15
+  newImage: index.docker.io/grafana/grafana-image-renderer@sha256:e519890474fa5d3f2cf636444b29766d5cae3d3cbad93cba74c0321403d1ec76
+  preresolved: true
 - image: docker.io/grafana/grafana:13.2.3-distroless
   newImage: index.docker.io/grafana/grafana@sha256:202e5d5b3f8499e70ccac7991eea6d7da72d2790eb2e0597e7987acf724e7180
   preresolved: true

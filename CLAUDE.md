@@ -101,6 +101,18 @@ Custom myks plugins loaded automatically via `.myks.yaml`. `argo-refresh` trigge
 3. Run `myks render ALL <app>` to test rendering
 4. Commit both the source and rendered output
 
+## Testing Grafana Dashboards
+
+Test dashboards in the live Grafana through the `grafana` MCP server, not in a local instance. Use a local Grafana only
+for what the live one cannot show safely: version upgrades, plugins, `grafana.ini` and sidecar provisioning.
+
+1. Save the draft with `update_dashboard` to the "Agent sandbox" folder (UID `eg8d6gfjqh9fkf`), the only place the
+   service account can write. Use the UID `sandbox-<dashboard>`, never the UID of the provisioned dashboard, and
+   overwrite that draft on each iteration: there is no delete tool.
+2. Check the result with `get_panel_image`.
+3. Commit the final JSON to the app's prototype with its real UID. Git is the source of truth; sandbox drafts are
+   disposable.
+
 ## Linting
 
 ```bash

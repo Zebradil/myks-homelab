@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  labels:
+    app.kubernetes.io/instance: vmks
+    app.kubernetes.io/name: grafana-image-renderer
+  name: vmks-grafana-image-renderer
+  namespace: vmks
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: vmks
+      app.kubernetes.io/name: grafana-image-renderer
+  template:
+    metadata:
+      annotations:
+        checksum/config: d93f3a735bff07eda717017aa606ef73625aac2e442e8d9d07798e605d4a8555
+      labels:
+        app.kubernetes.io/instance: vmks
+        app.kubernetes.io/name: grafana-image-renderer
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: HTTP_PORT
+              value: "8081"
+            - name: AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: token
+                  name: vmks-image-renderer
+            - name: HTTP_HOST
+              value: 0.0.0.0
+            - name: XDG_CACHE_HOME
+              value: /tmp/.chromium
+            - name: XDG_CONFIG_HOME
+              value: /tmp/.chromium
+          image: index.docker.io/grafana/grafana-image-renderer@sha256:e519890474fa5d3f2cf636444b29766d5cae3d3cbad93cba74c0321403d1ec76
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          name: grafana-image-renderer
+          ports:
+            - containerPort: 8081
+              name: http
+              protocol: TCP
+          resources:
+            limits:
+              memory: 1Gi
+            requests:
+              cpu: 10m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - mountPath: /tmp
+              name: image-renderer-tmpfs
+      securityContext:
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - emptyDir: {}
+          name: image-renderer-tmpfs

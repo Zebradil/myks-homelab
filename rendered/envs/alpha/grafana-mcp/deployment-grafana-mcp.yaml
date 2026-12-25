@@ -50,12 +50,12 @@ spec:
             - --disable-provisioning
             - --disable-pyroscope
             - --disable-quickwit
-            - --disable-rendering
             - --disable-sql
             - --disable-tempo
             - --disable-xray
             - --allowed-hosts=localhost:8000,127.0.0.1:8000,[::1]:8000,grafana-mcp:8000,grafana-mcp.grafana-mcp:8000,grafana-mcp.grafana-mcp.svc:8000,grafana-mcp.grafana-mcp.svc.cluster.local:8000,grafana-mcp.lan.zebradil.dev,grafana-mcp.junior.lan.zebradil.dev,grafana-mcp.ts.zebradil.dev,grafana-mcp.junior.ts.zebradil.dev
             - --transport=streamable-http
+            - --enable-write-tools=update_dashboard
             - --usage-stats=disabled
           env:
             - name: GRAFANA_URL
