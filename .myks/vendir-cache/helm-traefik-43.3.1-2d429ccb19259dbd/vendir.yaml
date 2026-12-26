@@ -5,9 +5,9 @@ directories:
       name: traefik
       repository:
         url: https://traefik.github.io/charts
-      version: 43.0.0
+      version: 43.3.1
     lazy: true
     path: .
-  path: .myks/vendir-cache/helm-traefik-43.0.0-3eb35dc950e77423/data
+  path: .myks/vendir-cache/helm-traefik-43.3.1-2d429ccb19259dbd/data
 kind: Config
 minimumRequiredVersion: ""
