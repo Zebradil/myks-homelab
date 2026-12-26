@@ -1,0 +1,10 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: ed718a2d5dc55bbdd11e49d57a9cda5f80b289d94fb34fd4d5001063ab0cdb0a
+    helmChart:
+      appVersion: v3.6.6
+      version: 10.20.12
+    path: .
+  path: .myks/vendir-cache/helm-argo-cd-10.20.12-44ac99f4af561a8e/data
+kind: LockConfig
