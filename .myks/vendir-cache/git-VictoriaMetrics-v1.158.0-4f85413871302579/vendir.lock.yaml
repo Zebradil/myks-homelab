@@ -1,0 +1,12 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: 8abbd581f27ce2ecb762675f04c4219e9cebedf5a443f1a6d4f4a3b7ad92039e
+    git:
+      commitTitle: 'docs/changelog: cut release v1.158.0...'
+      sha: 6d5ff24883ed5786c22948bc4fd2b5826c0de3c6
+      tags:
+      - v1.158.0
+    path: .
+  path: .myks/vendir-cache/git-VictoriaMetrics-v1.158.0-4f85413871302579/data
+kind: LockConfig
