@@ -5,3 +5,5 @@ application:
     appId: Iv23li0Slw7jt76r5h90
     scope:
       - Zebradil/pr-autopilot
+      - Zebradil/ftms-bridge
+      - Zebradil/RuWordNetView
