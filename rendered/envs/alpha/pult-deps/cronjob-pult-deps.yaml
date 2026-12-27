@@ -22,7 +22,7 @@ spec:
                 - --apply
               command:
                 - /bin/pult
-              image: oci.zebradil.dev/ghcr.io-cache/zebradil/pult@sha256:858be26d4ffe8171b6e5686a0dcf3c70571e9fcc909de6dfc43078f1f94942ce
+              image: oci.zebradil.dev/ghcr.io-cache/zebradil/pult@sha256:01849080e60be43abf53ff6e2559fe864e7e2eaedc077a70dd3bc33e90fb2124
               name: pult-deps
               resources:
                 limits:
