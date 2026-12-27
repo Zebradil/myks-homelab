@@ -1,7 +1,8 @@
 # alertsnitch
 
 Alert history. Alertmanager posts every notification to
-[AlertSnitch](https://github.com/MikeHsu0618/alertsnitch), which stores it in Postgres. Grafana shows it in the "Alert history" dashboard.
+[AlertSnitch](https://github.com/MikeHsu0618/alertsnitch), which stores it in Postgres. Grafana shows it in the
+"Alert history" dashboard.
 
 - **Recorded:** what Alertmanager sends after silencing, inhibition and grouping, except `Watchdog` and `InfoInhibitor`.
   The route and the receiver are in `prototypes/victoria-metrics-k8s-stack/helm/vmks.alertmanager.yaml`. The raw state of
