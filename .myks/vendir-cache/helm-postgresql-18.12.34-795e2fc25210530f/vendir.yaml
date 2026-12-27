@@ -5,9 +5,9 @@ directories:
       name: postgresql
       repository:
         url: oci://registry-1.docker.io/bitnamicharts
-      version: 18.12.33
+      version: 18.12.34
     lazy: true
     path: .
-  path: .myks/vendir-cache/helm-postgresql-18.12.33-9d0d9a092af0a79e/data
+  path: .myks/vendir-cache/helm-postgresql-18.12.34-795e2fc25210530f/data
 kind: Config
 minimumRequiredVersion: ""
