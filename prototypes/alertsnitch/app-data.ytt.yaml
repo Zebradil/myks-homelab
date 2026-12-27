@@ -3,8 +3,10 @@
 #@overlay/match-child-defaults missing_ok=True
 application:
   alertsnitch:
-    #! renovate: datasource=docker
-    image: mikehsu0618/alertsnitch:1.2.0
+    #! Pinned by digest because the migrations are mounted from this image, and kbld resolves only container images.
+    #! With a tag, the migrations could come from a newer build than the binary.
+    #! renovate: datasource=docker digest
+    image: mikehsu0618/alertsnitch:1.2.0@sha256:38e60ef98574fcced743f0ba52bdfc44b473f12fce469a8f35d4c2337652a79d
   postgresql:
     #! renovate: datasource=docker
     image: postgres:18.7-alpine

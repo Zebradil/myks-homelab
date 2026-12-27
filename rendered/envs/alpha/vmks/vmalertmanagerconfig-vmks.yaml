@@ -80,6 +80,7 @@ spec:
         matchers:
           - alertname!="InfoInhibitor"
         receiver: alertsnitch
+        repeat_interval: 12h
       - continue: false
         matchers:
           - severity="critical"

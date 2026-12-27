@@ -10,5 +10,6 @@ Alert history. Alertmanager posts every notification to
 - **Schema:** AlertSnitch does not migrate its database. The `migrate` init container applies the SQL files from the
   AlertSnitch image, so a new image version brings its own migrations.
 - **Queries:** read the `firing` view (`ytt/grafana.sql`), one row per firing. The tables hold one row per notification.
+  `test/firing.sql` checks the view.
   Grafana connects as the read-only role `grafana`.
 - **Retention:** nothing is deleted, and there is no backup.

@@ -27,6 +27,8 @@ alertmanager:
         - matchers:
             - alertname!="InfoInhibitor"
           receiver: alertsnitch
+          #! The firing view (prototypes/alertsnitch/ytt/grafana.sql) takes a longer silence for the end of an alert.
+          repeat_interval: 12h
           continue: true
 
         #! High severity

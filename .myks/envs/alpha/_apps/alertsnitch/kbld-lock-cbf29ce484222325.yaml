@@ -2,7 +2,7 @@ apiVersion: kbld.k14s.io/v1alpha1
 kind: Config
 minimumRequiredVersion: 0.49.2
 overrides:
-- image: mikehsu0618/alertsnitch:1.2.0
+- image: mikehsu0618/alertsnitch:1.2.0@sha256:38e60ef98574fcced743f0ba52bdfc44b473f12fce469a8f35d4c2337652a79d
   newImage: index.docker.io/mikehsu0618/alertsnitch@sha256:38e60ef98574fcced743f0ba52bdfc44b473f12fce469a8f35d4c2337652a79d
   preresolved: true
 - image: postgres:18.7-alpine

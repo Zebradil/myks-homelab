@@ -11,6 +11,7 @@ data:
             "type": "grafana-postgresql-datasource",
             "uid": "alertsnitch"
           },
+          "description": "Lighter bars have an estimated end: notifications stopped without a resolution, usually because the alert was silenced or inhibited.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -29,13 +30,25 @@ data:
                       "color": "red",
                       "index": 0
                     },
+                    "critical, end estimated": {
+                      "color": "light-red",
+                      "index": 3
+                    },
                     "info": {
                       "color": "blue",
                       "index": 2
                     },
+                    "info, end estimated": {
+                      "color": "light-blue",
+                      "index": 5
+                    },
                     "warning": {
                       "color": "orange",
                       "index": 1
+                    },
+                    "warning, end estimated": {
+                      "color": "light-orange",
+                      "index": 4
                     }
                   },
                   "type": "value"
@@ -85,7 +98,7 @@ data:
               "editorMode": "code",
               "format": "table",
               "rawQuery": true,
-              "rawSql": "WITH span AS (\n  SELECT\n    concat_ws(' / ', alertname, namespace) || ' (' || severity || ')' AS alert,\n    severity,\n    unnest(range_agg(tstzrange(\n      greatest(started_at, $__timeFrom()),\n      least(coalesce(ended_at, now()), $__timeTo())\n    ))) AS firing\n  FROM firing\n  WHERE started_at \u003c $__timeTo()\n    AND coalesce(ended_at, 'infinity') \u003e $__timeFrom()\n    AND severity IN ($severity)\n    AND alertname IN ($alertname)\n  GROUP BY 1, 2\n)\nSELECT lower(firing) AS time, alert, severity FROM span\nUNION ALL\nSELECT upper(firing), alert, NULL FROM span\nORDER BY time\n",
+              "rawSql": "WITH span AS (\n  SELECT\n    concat_ws(' / ', alertname, namespace) || ' (' || severity || ')' AS alert,\n    severity,\n    array_agg(ended_at) FILTER (WHERE end_estimated) AS estimated_ends,\n    unnest(range_agg(tstzrange(\n      greatest(started_at, $__timeFrom()),\n      least(coalesce(ended_at, now()), $__timeTo())\n    ))) AS firing\n  FROM firing\n  WHERE started_at \u003c $__timeTo()\n    AND coalesce(ended_at, 'infinity') \u003e $__timeFrom()\n    AND severity IN ($severity)\n    AND alertname IN ($alertname)\n  GROUP BY 1, 2\n)\nSELECT\n  lower(firing) AS time,\n  alert,\n  severity || CASE WHEN upper(firing) = ANY (estimated_ends) THEN ', end estimated' ELSE '' END AS severity\nFROM span\nUNION ALL\nSELECT upper(firing), alert, NULL FROM span\nORDER BY time\n",
               "refId": "A"
             }
           ],
@@ -111,7 +124,7 @@ data:
             "type": "grafana-postgresql-datasource",
             "uid": "alertsnitch"
           },
-          "description": "Newest 1000 in the time range. An empty end means still firing.",
+          "description": "Newest 1000 in the time range. Silent: notifications stopped without a resolution, so the end is the last notification, an estimate.",
           "fieldConfig": {
             "defaults": {
               "custom": {
@@ -259,6 +272,18 @@ data:
                     "value": 160
                   }
                 ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "State"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 90
+                  }
+                ]
               }
             ]
           },
@@ -282,7 +307,7 @@ data:
               "editorMode": "code",
               "format": "table",
               "rawQuery": true,
-              "rawSql": "SELECT\n  started_at AS \"Started\",\n  ended_at AS \"Ended\",\n  extract(epoch FROM coalesce(ended_at, now()) - started_at) AS \"Duration\",\n  severity AS \"Severity\",\n  alertname AS \"Alert\",\n  namespace AS \"Namespace\",\n  coalesce(annotations -\u003e\u003e 'description', annotations -\u003e\u003e 'summary') AS \"Description\",\n  notifications AS \"Notifications\",\n  (labels - '{alertname,severity,namespace,alertgroup}'::text[])::text AS \"Labels\"\nFROM firing\nWHERE started_at \u003c $__timeTo()\n  AND coalesce(ended_at, 'infinity') \u003e $__timeFrom()\n  AND severity IN ($severity)\n  AND alertname IN ($alertname)\nORDER BY started_at DESC\nLIMIT 1000\n",
+              "rawSql": "SELECT\n  date_trunc('second', started_at) AS \"Started\",\n  date_trunc('second', ended_at) AS \"Ended\",\n  CASE WHEN ended_at IS NULL THEN 'firing' WHEN end_estimated THEN 'silent' ELSE 'resolved' END AS \"State\",\n  extract(epoch FROM coalesce(ended_at, now()) - started_at) AS \"Duration\",\n  severity AS \"Severity\",\n  alertname AS \"Alert\",\n  namespace AS \"Namespace\",\n  coalesce(annotations -\u003e\u003e 'description', annotations -\u003e\u003e 'summary') AS \"Description\",\n  notifications AS \"Notifications\",\n  (labels - '{alertname,severity,namespace,alertgroup}'::text[])::text AS \"Labels\"\nFROM firing\nWHERE started_at \u003c $__timeTo()\n  AND coalesce(ended_at, 'infinity') \u003e $__timeFrom()\n  AND severity IN ($severity)\n  AND alertname IN ($alertname)\nORDER BY started_at DESC\nLIMIT 1000\n",
               "refId": "A"
             }
           ],
@@ -391,7 +416,7 @@ data:
               "editorMode": "code",
               "format": "table",
               "rawQuery": true,
-              "rawSql": "SELECT\n  alertname AS \"Alert\",\n  severity AS \"Severity\",\n  count(*) AS \"Firings\",\n  extract(epoch FROM sum(\n    least(coalesce(ended_at, now()), $__timeTo()) - greatest(started_at, $__timeFrom())\n  )) AS \"Time firing\"\nFROM firing\nWHERE started_at \u003c $__timeTo()\n  AND coalesce(ended_at, 'infinity') \u003e $__timeFrom()\n  AND severity IN ($severity)\n  AND alertname IN ($alertname)\nGROUP BY 1, 2\nORDER BY 3 DESC, 4 DESC\n",
+              "rawSql": "SELECT\n  alertname AS \"Alert\",\n  severity AS \"Severity\",\n  count(DISTINCT (fingerprint, alert_started_at)) AS \"Firings\",\n  extract(epoch FROM sum(\n    least(coalesce(ended_at, now()), $__timeTo()) - greatest(started_at, $__timeFrom())\n  )) AS \"Time firing\"\nFROM firing\nWHERE started_at \u003c $__timeTo()\n  AND coalesce(ended_at, 'infinity') \u003e $__timeFrom()\n  AND severity IN ($severity)\n  AND alertname IN ($alertname)\nGROUP BY 1, 2\nORDER BY 3 DESC, 4 DESC\n",
               "refId": "A"
             }
           ],

@@ -14,7 +14,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/migrations: 1faa209bbdcdf1acdc91e86056a44eaaa98172581e38b17158cb48515869d354
+        checksum/migrations: c7db168e8540e359845149ebebed34b322fc4b8a2fda10aae0735129725dc1a1
       labels:
         app.kubernetes.io/name: alertsnitch
     spec:
@@ -98,7 +98,7 @@ spec:
         runAsUser: 65534
       volumes:
         - image:
-            reference: mikehsu0618/alertsnitch:1.2.0
+            reference: mikehsu0618/alertsnitch:1.2.0@sha256:38e60ef98574fcced743f0ba52bdfc44b473f12fce469a8f35d4c2337652a79d
           name: alertsnitch-image
         - configMap:
             name: migrations
