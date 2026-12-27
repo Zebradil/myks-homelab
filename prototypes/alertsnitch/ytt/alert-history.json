@@ -1,0 +1,486 @@
+{
+  "uid": "alert-history",
+  "title": "Alert history",
+  "tags": [
+    "alerting"
+  ],
+  "editable": true,
+  "schemaVersion": 41,
+  "description": "Alerts that Alertmanager sent, as stored by AlertSnitch. Silenced and inhibited alerts are not here.",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "",
+  "timezone": "browser",
+  "graphTooltip": 0,
+  "templating": {
+    "list": [
+      {
+        "name": "severity",
+        "label": "Severity",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "alertsnitch"
+        },
+        "query": "SELECT DISTINCT severity FROM firing",
+        "definition": "SELECT DISTINCT severity FROM firing",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1
+      },
+      {
+        "name": "alertname",
+        "label": "Alert",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "alertsnitch"
+        },
+        "query": "SELECT DISTINCT alertname FROM firing WHERE severity IN ($severity)",
+        "definition": "SELECT DISTINCT alertname FROM firing WHERE severity IN ($severity)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "state-timeline",
+      "title": "Timeline",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "alertsnitch"
+      },
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "alertsnitch"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH span AS (\n  SELECT\n    concat_ws(' / ', alertname, namespace) || ' (' || severity || ')' AS alert,\n    severity,\n    array_agg(ended_at) FILTER (WHERE end_estimated) AS estimated_ends,\n    unnest(range_agg(tstzrange(\n      greatest(started_at, $__timeFrom()),\n      least(coalesce(ended_at, now()), $__timeTo())\n    ))) AS firing\n  FROM firing\n  WHERE started_at < $__timeTo()\n    AND coalesce(ended_at, 'infinity') > $__timeFrom()\n    AND severity IN ($severity)\n    AND alertname IN ($alertname)\n  GROUP BY 1, 2\n)\nSELECT\n  lower(firing) AS time,\n  alert,\n  severity || CASE WHEN upper(firing) = ANY (estimated_ends) THEN ', end estimated' ELSE '' END AS severity\nFROM span\nUNION ALL\nSELECT upper(firing), alert, NULL FROM span\nORDER BY time\n"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__field.labels.alert}",
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "spanNulls": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "critical": {
+                  "color": "red",
+                  "index": 0
+                },
+                "warning": {
+                  "color": "orange",
+                  "index": 1
+                },
+                "info": {
+                  "color": "blue",
+                  "index": 2
+                },
+                "critical, end estimated": {
+                  "color": "light-red",
+                  "index": 3
+                },
+                "warning, end estimated": {
+                  "color": "light-orange",
+                  "index": 4
+                },
+                "info, end estimated": {
+                  "color": "light-blue",
+                  "index": 5
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "never",
+        "alignValue": "left",
+        "rowHeight": 0.7,
+        "perPage": 20,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "transformations": [
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": [
+              "alert"
+            ],
+            "keepFields": false,
+            "naming": {
+              "asLabels": true
+            }
+          }
+        }
+      ],
+      "description": "Lighter bars have an estimated end: notifications stopped without a resolution, usually because the alert was silenced or inhibited."
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Firings",
+      "description": "Newest 1000 in the time range. Silent: notifications stopped without a resolution, so the end is the last notification, an estimate.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "alertsnitch"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "alertsnitch"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT\n  date_trunc('second', started_at) AS \"Started\",\n  date_trunc('second', ended_at) AS \"Ended\",\n  CASE WHEN ended_at IS NULL THEN 'firing' WHEN end_estimated THEN 'silent' ELSE 'resolved' END AS \"State\",\n  extract(epoch FROM coalesce(ended_at, now()) - started_at) AS \"Duration\",\n  severity AS \"Severity\",\n  alertname AS \"Alert\",\n  namespace AS \"Namespace\",\n  coalesce(annotations ->> 'description', annotations ->> 'summary') AS \"Description\",\n  notifications AS \"Notifications\",\n  (labels - '{alertname,severity,namespace,alertgroup}'::text[])::text AS \"Labels\"\nFROM firing\nWHERE started_at < $__timeTo()\n  AND coalesce(ended_at, 'infinity') > $__timeFrom()\n  AND severity IN ($severity)\n  AND alertname IN ($alertname)\nORDER BY started_at DESC\nLIMIT 1000\n"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Severity"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "critical": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "warning": {
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "info": {
+                        "color": "blue",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Started"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ended"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duration"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dthms"
+              },
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Notifications"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Description"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 420
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Labels"
+            },
+            "properties": [
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Alert"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 300
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Namespace"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "State"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Noisiest alerts",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "alertsnitch"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "alertsnitch"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT\n  alertname AS \"Alert\",\n  severity AS \"Severity\",\n  count(DISTINCT (fingerprint, alert_started_at)) AS \"Firings\",\n  extract(epoch FROM sum(\n    least(coalesce(ended_at, now()), $__timeTo()) - greatest(started_at, $__timeFrom())\n  )) AS \"Time firing\"\nFROM firing\nWHERE started_at < $__timeTo()\n  AND coalesce(ended_at, 'infinity') > $__timeFrom()\n  AND severity IN ($severity)\n  AND alertname IN ($alertname)\nGROUP BY 1, 2\nORDER BY 3 DESC, 4 DESC\n"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Severity"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "critical": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "warning": {
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "info": {
+                        "color": "blue",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Firings"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time firing"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dthms"
+              },
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    }
+  ]
+}

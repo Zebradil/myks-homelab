@@ -33,6 +33,9 @@ spec:
         - severity=info
   receivers:
     - name: blackhole
+    - name: alertsnitch
+      webhook_configs:
+        - url: http://alertsnitch.alertsnitch.svc.cluster.local.:9567/webhook
     - name: healthchecks
       webhook_configs:
         - url_secret:
@@ -73,6 +76,11 @@ spec:
           - alertname="Watchdog"
         receiver: healthchecks
         repeat_interval: 5m
+      - continue: true
+        matchers:
+          - alertname!="InfoInhibitor"
+        receiver: alertsnitch
+        repeat_interval: 12h
       - continue: false
         matchers:
           - severity="critical"

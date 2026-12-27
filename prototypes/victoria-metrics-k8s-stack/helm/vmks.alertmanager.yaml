@@ -23,6 +23,14 @@ alertmanager:
           receiver: healthchecks
           repeat_interval: 5m
           continue: false
+        #! Alert history: every notification that Telegram gets is stored too
+        - matchers:
+            - alertname!="InfoInhibitor"
+          receiver: alertsnitch
+          #! The firing view (prototypes/alertsnitch/ytt/grafana.sql) takes a longer silence for the end of an alert.
+          repeat_interval: 12h
+          continue: true
+
         #! High severity
         - matchers:
             - severity="critical"
@@ -64,6 +72,9 @@ alertmanager:
 
     receivers:
       - name: blackhole
+      - name: alertsnitch
+        webhook_configs:
+          - url: http://alertsnitch.alertsnitch.svc.cluster.local.:9567/webhook
       - name: healthchecks
         webhook_configs:
           - url_secret:

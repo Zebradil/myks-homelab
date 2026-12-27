@@ -55,6 +55,8 @@ environment:
   applications:
   - proto: webapp
     name: airgradient-exporter
+  - proto: alertsnitch
+    name: ""
   - proto: argocd
     name: ""
   - proto: authelia

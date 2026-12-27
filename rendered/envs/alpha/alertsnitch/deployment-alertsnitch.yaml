@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: alertsnitch
+spec:
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: alertsnitch
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/migrations: c7db168e8540e359845149ebebed34b322fc4b8a2fda10aae0735129725dc1a1
+      labels:
+        app.kubernetes.io/name: alertsnitch
+    spec:
+      containers:
+        - env:
+            - name: ALERTSNITCH_BACKEND
+              value: postgres
+            - name: ALERTSNITCH_BACKEND_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  key: database-dsn
+                  name: alertsnitch
+          image: index.docker.io/mikehsu0618/alertsnitch@sha256:38e60ef98574fcced743f0ba52bdfc44b473f12fce469a8f35d4c2337652a79d
+          name: alertsnitch
+          ports:
+            - containerPort: 9567
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http
+          resources:
+            limits:
+              memory: 64Mi
+            requests:
+              cpu: 10m
+              memory: 16Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+      initContainers:
+        - command:
+            - sh
+            - /scripts/migrate.sh
+          env:
+            - name: PGHOST
+              value: postgresql
+            - name: PGDATABASE
+              value: alertsnitch
+            - name: PGUSER
+              value: alertsnitch
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: postgres-password
+                  name: alertsnitch
+            - name: GRAFANA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: grafana-password
+                  name: alertsnitch
+          image: index.docker.io/library/postgres@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+          name: migrate
+          resources:
+            limits:
+              memory: 64Mi
+            requests:
+              cpu: 10m
+              memory: 16Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /alertsnitch
+              name: alertsnitch-image
+              readOnly: true
+            - mountPath: /scripts
+              name: scripts
+              readOnly: true
+      securityContext:
+        runAsGroup: 65534
+        runAsNonRoot: true
+        runAsUser: 65534
+      volumes:
+        - image:
+            reference: mikehsu0618/alertsnitch:1.2.0@sha256:38e60ef98574fcced743f0ba52bdfc44b473f12fce469a8f35d4c2337652a79d
+          name: alertsnitch-image
+        - configMap:
+            name: migrations
+          name: scripts
