@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: c9e9936c02dc54eaf52d30f1946914f91fa1c628026797f3277c52d79c2c89bd
+        checksum/config: a15c65b3c6eadf31f0f73aa0a1948c0b961bc4b661c60f5e5e2215821ade0a92
       labels:
         app.kubernetes.io/name: pult
     spec:
