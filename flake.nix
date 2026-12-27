@@ -27,6 +27,7 @@
             mise
             restic
             sops
+            starpls
             go-task
           ];
           shellHook = ''
