@@ -105,6 +105,8 @@ environment:
     name: ""
   - proto: piraeus
     name: ""
+  - proto: pult
+    name: ""
   - proto: snmp-exporter
     name: ""
   - proto: starbase80

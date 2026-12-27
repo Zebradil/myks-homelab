@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: pult
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pult
+  template:
+    metadata:
+      annotations:
+        checksum/config: c9e9936c02dc54eaf52d30f1946914f91fa1c628026797f3277c52d79c2c89bd
+      labels:
+        app.kubernetes.io/name: pult
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - image: oci.zebradil.dev/ghcr.io-cache/zebradil/pult@sha256:71c7c339d48434724ad32487a4dbaa4c9d56b1743180ab2c66119c2f3afb608a
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          name: pult
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            limits:
+              memory: 256Mi
+            requests:
+              cpu: 20m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /config
+              name: config
+              readOnly: true
+            - mountPath: /secrets
+              name: secrets
+              readOnly: true
+            - mountPath: /state
+              name: state
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - configMap:
+            name: pult
+          name: config
+        - name: secrets
+          secret:
+            defaultMode: 288
+            secretName: pult
+        - emptyDir: {}
+          name: state
