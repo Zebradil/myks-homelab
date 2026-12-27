@@ -3,21 +3,10 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    # Pinned to a release, because nixpkgs can lag behind it. Renovate bumps the tag, and the render workflow commits
-    # the matching flake.lock.
-    myks = {
-      url = "github:mykso/myks/v5.17.1";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs =
-    {
-      self,
-      nixpkgs,
-      myks,
-      ...
-    }:
+    { self, nixpkgs, ... }:
     let
       supportedSystems = [
         "aarch64-darwin"
@@ -31,9 +20,9 @@
       devShells = forAllSystems (system: {
         # Only what rendering needs, to keep the CI download small.
         render = (pkgsFor system).mkShellNoCC {
-          packages = [
-            (pkgsFor system).kubernetes-helm
-            myks.packages.${system}.default
+          packages = with (pkgsFor system); [
+            kubernetes-helm
+            myks
           ];
         };
         default = (pkgsFor system).mkShell {

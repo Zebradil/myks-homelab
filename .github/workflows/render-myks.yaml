@@ -50,8 +50,6 @@ jobs:
           echo "HEAD: ${{ env.NX_HEAD }}"
       - name: Set up Nix
         uses: zebradil/nix-ci/.github/actions/setup-nix@3e6e5c4a51a19a624f36a26d08e2e3ea4e19ff35 # v6.0.0
-      # Renovate bumps the myks tag in flake.nix only; entering the shell updates flake.lock to match, and the commit
-      # step below picks it up.
       - name: Print tools versions
         shell: nix develop .#render --command bash -e {0}
         run: |

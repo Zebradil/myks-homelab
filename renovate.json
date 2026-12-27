@@ -79,16 +79,6 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^flake\\.nix$/"
-      ],
-      "matchStrings": [
-        "github:(?<depName>[^/\"]+/[^/\"]+)/(?<currentValue>v\\d[^\"]*)\""
-      ],
-      "datasourceTemplate": "github-releases"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
         "/.*/"
       ],
       "matchStrings": [

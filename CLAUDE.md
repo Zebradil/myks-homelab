@@ -18,8 +18,8 @@ Tools come from the Nix flake (`flake.nix`). direnv (`.envrc`) loads them, or ru
 - `kubeconform` — Kubernetes manifest validation
 - `helm`, `yq`, `argocd`
 
-myks is a flake input pinned to a release tag, which Renovate bumps. To bump it by hand, edit the tag and run
-`nix flake lock`. Everything else comes from the locked nixpkgs, updated weekly by `.github/workflows/flake-update.yml`.
+Tool versions come from the locked nixpkgs, updated weekly by `.github/workflows/flake-update.yml`. To update sooner, run
+`nix flake update`.
 
 ## Key Commands
 
