@@ -30,10 +30,12 @@ vmagent:
     - url: 'http://vminsert-vmks-long.vmks.svc.cluster.local.:8480/insert/0/prometheus/api/v1/write'
       inlineUrlRelabelConfig:
         - source_labels: [__name__]
-          regex: 'airgradient_.*|outdoor_.*|ci_job_.*'
+          regex: 'airgradient_.*|outdoor_.*|ci_job_.*|ALERTS'
           action: keep
 
 vmalert:
+  #! Only vmagent writes to the long-term storage, so ALERTS has to pass through it.
+  remoteWriteVMAgent: true
   spec:
     resources: #@ res("20m", "64Mi", "256Mi")
 

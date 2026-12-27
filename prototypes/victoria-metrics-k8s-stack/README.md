@@ -12,7 +12,7 @@ Helm chart (v0.67.x) plus ytt overlays.
 | **vmagent**               | `VMAgent`        | Helm      | Scrapes all cluster targets; dual-writes to both storage clusters                         |
 | **vmcluster `vmks`**      | `VMCluster`      | Helm      | Short-term storage (30d, all metrics); vminsert only, no vmselect                         |
 | **vmcluster `vmks-long`** | `VMCluster`      | ytt clone | Long-term storage (5y, filtered metrics); vminsert + vmselect                             |
-| **vmalert**               | `VMAlert`        | Helm      | Evaluates alerting/recording rules; reads and writes via vmselect/vminsert                |
+| **vmalert**               | `VMAlert`        | Helm      | Evaluates alerting/recording rules; reads via vmselect, writes via vmagent                |
 | **vmalertmanager**        | `VMAlertManager` | Helm      | Routes and deduplicates alerts; sends Telegram notifications via sops-encrypted bot token |
 | **Grafana**               | `Deployment`     | Helm      | Dashboards; datasource points at `vmselect-vmks-long`                                     |
 | **node-exporter**         | `DaemonSet`      | Helm      | Node-level metrics                                                                        |
@@ -24,15 +24,17 @@ Two VMCluster resources share the same namespace and are managed together:
 
 - **`vmks` (30d):** receives all scraped metrics. Exists for fast short-term queries and as the primary
   alerting/recording rule backend.
-- **`vmks-long` (5y):** receives only a filtered subset (currently `airgradient_.*|outdoor_.*` — indoor air quality plus
-  outdoor weather/air-quality sensor data). Provides long-term history for metrics worth keeping beyond a month.
+- **`vmks-long` (5y):** receives only a filtered subset (currently `airgradient_.*|outdoor_.*|ci_job_.*|ALERTS` — air
+  quality and weather sensors, CI job sizes, alert states). Provides long-term history for metrics worth keeping beyond
+  a month.
 
 ## Write path
 
 ```
-vmagent
-  ├── → vminsert-vmks          (all metrics, 30d tier)
-  └── → vminsert-vmks-long     (airgradient_.*|outdoor_.* only, 5y tier)
+vmalert (ALERTS, recording rules)
+  └── → vmagent
+        ├── → vminsert-vmks          (all metrics, 30d tier)
+        └── → vminsert-vmks-long     (filtered subset only, 5y tier)
 ```
 
 The filtered second write is configured via `vmagent.additionalRemoteWrites` + `inlineUrlRelabelConfig` in
