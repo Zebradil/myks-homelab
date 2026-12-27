@@ -1,0 +1,18 @@
+#@data/values-schema
+---
+#@overlay/match-child-defaults missing_ok=True
+application:
+  pultDeps:
+    #! renovate: datasource=docker
+    image: ghcr.io/zebradil/pult:0.1.4
+    #! GitHub App the bot writes with. Its private key is `private_key` in
+    #! envs/alpha/_apps/<app>/static/0.sops.yaml.
+    #@schema/validation min_len=1
+    appId: ''
+    #! Repositories to update, as `owner/repo`. Each needs the App installed, a ruleset on its
+    #! default branch, and Renovate's github-actions manager turned off.
+    #@schema/validation min_len=1
+    scope:
+      - ''
+    #! UTC. pr-autopilot's sweeps start at 06:17 UTC and merge what is green by then.
+    schedule: 0 4 * * *

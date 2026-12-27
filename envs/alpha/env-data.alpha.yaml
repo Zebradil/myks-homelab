@@ -63,6 +63,7 @@ environment:
     - proto: paperless
     - proto: piraeus
     - proto: pult
+    - proto: pult-deps
     - proto: snmp-exporter
     - proto: starbase80
     - proto: synology-csi

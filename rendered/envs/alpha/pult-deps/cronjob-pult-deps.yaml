@@ -1,0 +1,64 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: pult-deps
+spec:
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 900
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: pult-deps
+        spec:
+          automountServiceAccountToken: false
+          containers:
+            - args:
+                - deps
+                - --apply
+              command:
+                - /bin/pult
+              image: oci.zebradil.dev/ghcr.io-cache/zebradil/pult@sha256:858be26d4ffe8171b6e5686a0dcf3c70571e9fcc909de6dfc43078f1f94942ce
+              name: pult-deps
+              resources:
+                limits:
+                  memory: 256Mi
+                requests:
+                  cpu: 20m
+                  memory: 64Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - mountPath: /config
+                  name: config
+                  readOnly: true
+                - mountPath: /secrets
+                  name: secrets
+                  readOnly: true
+          restartPolicy: Never
+          securityContext:
+            fsGroup: 65532
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          volumes:
+            - configMap:
+                name: pult-deps
+              name: config
+            - name: secrets
+              secret:
+                defaultMode: 288
+                secretName: pult-deps
+      ttlSecondsAfterFinished: 79200
+  schedule: 0 4 * * *
+  timeZone: Etc/UTC
