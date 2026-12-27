@@ -66,13 +66,6 @@ ignorePaths:
   - renovate.json
   - renovate.yaml
 customManagers:
-  # Flake inputs pinned to a release tag, e.g. github:mykso/myks/v5.17.1. Renovate's nix manager does not bump tags.
-  - customType: regex
-    managerFilePatterns:
-      - /^flake\.nix$/
-    matchStrings:
-      - github:(?<depName>[^/"]+/[^/"]+)/(?<currentValue>v\d[^"]*)"
-    datasourceTemplate: github-releases
   - customType: regex
     managerFilePatterns:
       - /.*/
