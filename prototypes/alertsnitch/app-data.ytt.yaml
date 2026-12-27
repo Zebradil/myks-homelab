@@ -9,7 +9,7 @@ application:
     image: mikehsu0618/alertsnitch:1.2.0@sha256:38e60ef98574fcced743f0ba52bdfc44b473f12fce469a8f35d4c2337652a79d
   postgresql:
     #! renovate: datasource=docker
-    image: postgres:18.7-alpine
+    image: postgres:19.0-alpine
     storageSize: 2Gi
     #! Empty: the cluster's default StorageClass.
     storageClass: ''
