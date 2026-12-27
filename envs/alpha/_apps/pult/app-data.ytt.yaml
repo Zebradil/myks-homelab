@@ -1,0 +1,12 @@
+#@data/values
+---
+application:
+  pult:
+    appId: Iv23lid1FziiGjGf5utu
+    scope:
+      - Zebradil/*
+      - mykso/*
+    libraries:
+      - Zebradil/nix-ci
+      - Zebradil/docs-kit
+      - Zebradil/pr-autopilot

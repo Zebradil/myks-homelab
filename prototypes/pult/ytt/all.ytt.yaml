@@ -1,0 +1,143 @@
+#@ load("@ytt:data", "data")
+#@ load("@ytt:toml", "toml")
+#@ load("secrets.star", "sops")
+#@ load("traefik.lib.yaml", "route")
+#@ load("util.star", "checksum", "resources")
+
+#@ d = data.values
+#@ a = d.application.pult
+#@ name = d.myks.context.app
+#@ pod_labels = {"app.kubernetes.io/name": name}
+
+#@ config = {
+#@   "pult.toml": toml.encode({
+#@     "connections": {
+#@       "github": {
+#@         "forge": "github",
+#@         "app": {"id": a.appId, "private_key": {"file": "/secrets/private-key.pem"}},
+#@         "scope": list(a.scope),
+#@       },
+#@     },
+#@   }),
+#@   "adoption.toml": toml.encode({"library": [{"repo": r} for r in a.libraries]}),
+#@ }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: #@ name
+data: #@ config
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: #@ name
+stringData:
+  private-key.pem: #@ sops("0", "private_key")
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: #@ name
+spec:
+  replicas: 1
+  selector:
+    matchLabels: #@ pod_labels
+  template:
+    metadata:
+      labels: #@ pod_labels
+      annotations:
+        #! pult reads its config once at start, but the App key on every refresh.
+        checksum/config: #@ checksum(config)
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: #@ name
+          image: #@ a.image
+          ports:
+            - name: http
+              containerPort: 8080
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources: #@ resources("20m", "64Mi", "256Mi")
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: secrets
+              mountPath: /secrets
+              readOnly: true
+            - name: state
+              mountPath: /state
+      volumes:
+        - name: config
+          configMap:
+            name: #@ name
+        - name: secrets
+          secret:
+            secretName: #@ name
+            #! Readable for the pod through its fsGroup.
+            defaultMode: 0440
+        #! Only the snapshot of the last refresh, which a new pod reads again
+        #! from GitHub in about 20 seconds.
+        - name: state
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: #@ name
+spec:
+  selector: #@ pod_labels
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+#! Adds to the environment's restrict-egress policy (DNS, same namespace): the
+#! GitHub API, whose addresses change, so any public HTTPS address.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: #@ name
+spec:
+  podSelector:
+    matchLabels: #@ pod_labels
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - port: 443
+          protocol: TCP
+
+#! The page names private repositories and pult has no login: Authelia guards the
+#! public route, LAN and VPN are trusted by network position.
+#@ for/end route_doc in route.default(name):
+--- #@ route_doc
