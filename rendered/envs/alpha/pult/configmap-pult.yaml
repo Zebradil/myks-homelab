@@ -1,0 +1,25 @@
+apiVersion: v1
+data:
+  adoption.toml: |
+    [[library]]
+      repo = "Zebradil/nix-ci"
+
+    [[library]]
+      repo = "Zebradil/docs-kit"
+
+    [[library]]
+      repo = "Zebradil/pr-autopilot"
+  pult.toml: |
+    [connections]
+      [connections.github]
+        forge = "github"
+        scope = ["Zebradil/*", "mykso/*"]
+        [connections.github.app]
+          id = "Iv23lid1FziiGjGf5utu"
+          [connections.github.app.private_key]
+            file = "/secrets/private-key.pem"
+kind: ConfigMap
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: pult

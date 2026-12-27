@@ -96,8 +96,10 @@ Custom myks plugins loaded automatically via `.myks.yaml`. `argo-refresh` trigge
 
 ## Adding a New Application
 
-1. Create a prototype in `prototypes/<app>/` with at minimum an `app-data.ytt.yaml`
-2. Create an app override in `envs/_apps/<app>/` with environment-specific values
+1. Create a prototype in `prototypes/<app>/` with at minimum its data values: in an `app-data.ytt.yaml`, or as the
+   defaults of an `app-data.schema.yaml`
+2. Create an app override in `envs/alpha/_apps/<app>/` with environment-specific values, and list the app under
+   `environment.applications` in `envs/alpha/env-data.alpha.yaml`
 3. Run `myks render ALL <app>` to test rendering
 4. Commit both the source and rendered output
 

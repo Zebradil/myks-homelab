@@ -62,6 +62,7 @@ environment:
     - proto: outdoor-weather
     - proto: paperless
     - proto: piraeus
+    - proto: pult
     - proto: snmp-exporter
     - proto: starbase80
     - proto: synology-csi

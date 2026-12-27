@@ -1,0 +1,18 @@
+#@data/values-schema
+---
+#@overlay/match-child-defaults missing_ok=True
+application:
+  pult:
+    #! renovate: datasource=docker
+    image: ghcr.io/zebradil/pult:0.1.3
+    #! GitHub App the dashboard reads with. Its private key is `private_key` in
+    #! envs/alpha/_apps/<app>/static/0.sops.yaml.
+    #@schema/validation min_len=1
+    appId: ''
+    #! `owner/*` or `owner/repo`. The App must be installed on every owner.
+    #@schema/validation min_len=1
+    scope:
+      - ''
+    #! Libraries whose pinned versions show on the page, as `owner/repo`.
+    libraries:
+      - ''
