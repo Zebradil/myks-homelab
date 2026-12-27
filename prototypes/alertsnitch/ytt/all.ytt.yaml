@@ -1,0 +1,194 @@
+#@ load("@ytt:data", "data")
+#@ load("util.star", "checksum", res="resources")
+
+#@ a = data.values.application
+#@ name = data.values.myks.context.app
+#@ pg = a.postgresql
+
+#@ db_name = "alertsnitch"
+#@ db_user = "alertsnitch"
+#@ db_host = "postgresql"
+#@ secret_name = "alertsnitch"
+#@ dsn = "host={} dbname={} user={} password={} sslmode=disable".format(db_host, db_name, db_user, pg.password)
+
+#@ app_labels = { "app.kubernetes.io/name": name }
+#@ pg_labels = { "app.kubernetes.io/name": db_host }
+
+#@ scripts = { "migrate.sh": data.read("migrate.sh"), "grafana.sql": data.read("grafana.sql") }
+
+#@ container_security = {
+#@   "allowPrivilegeEscalation": False,
+#@   "capabilities": { "drop": ["ALL"] },
+#@   "privileged": False,
+#@ }
+
+#@ def secret_env(var, key):
+name: #@ var
+valueFrom:
+  secretKeyRef:
+    name: #@ secret_name
+    key: #@ key
+#@ end
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: #@ secret_name
+stringData:
+  database-dsn: #@ dsn
+  postgres-password: #@ pg.password
+  grafana-password: #@ pg.grafanaPassword
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: migrations
+data: #@ scripts
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: #@ name
+spec:
+  selector:
+    matchLabels: #@ app_labels
+  #! Two pods would run the migrations at the same time.
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels: #@ app_labels
+      annotations:
+        checksum/migrations: #@ checksum(scripts)
+    spec:
+      initContainers:
+        - name: migrate
+          image: #@ pg.image
+          command: [sh, /scripts/migrate.sh]
+          env:
+            - name: PGHOST
+              value: #@ db_host
+            - name: PGDATABASE
+              value: #@ db_name
+            - name: PGUSER
+              value: #@ db_user
+            - #@ secret_env("PGPASSWORD", "postgres-password")
+            - #@ secret_env("GRAFANA_PASSWORD", "grafana-password")
+          resources: #@ res("10m", "16Mi", "64Mi")
+          securityContext: #@ dict(container_security, readOnlyRootFilesystem=True)
+          volumeMounts:
+            - name: alertsnitch-image
+              mountPath: /alertsnitch
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      containers:
+        - name: #@ name
+          image: #@ a.alertsnitch.image
+          env:
+            - name: ALERTSNITCH_BACKEND
+              value: postgres
+            - #@ secret_env("ALERTSNITCH_BACKEND_ENDPOINT", "database-dsn")
+          ports:
+            - containerPort: 9567
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http
+          resources: #@ res("10m", "16Mi", "64Mi")
+          securityContext: #@ dict(container_security, readOnlyRootFilesystem=True)
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+      volumes:
+        #! The image ships its SQL migrations but no shell to run them with.
+        - name: alertsnitch-image
+          image:
+            reference: #@ a.alertsnitch.image
+        - name: scripts
+          configMap:
+            name: migrations
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: #@ name
+spec:
+  ports:
+    - name: http
+      port: 9567
+      targetPort: http
+  selector: #@ app_labels
+
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: #@ db_host
+spec:
+  serviceName: #@ db_host
+  selector:
+    matchLabels: #@ pg_labels
+  template:
+    metadata:
+      labels: #@ pg_labels
+    spec:
+      priorityClassName: homelab-stateful
+      containers:
+        - name: postgresql
+          image: #@ pg.image
+          env:
+            - name: POSTGRES_DB
+              value: #@ db_name
+            - name: POSTGRES_USER
+              value: #@ db_user
+            - #@ secret_env("POSTGRES_PASSWORD", "postgres-password")
+          ports:
+            - containerPort: 5432
+              name: postgresql
+          readinessProbe:
+            exec:
+              command: #@ ["pg_isready", "-U", db_user, "-d", db_name]
+          resources: #@ res("20m", "64Mi", "256Mi")
+          securityContext: #@ container_security
+          volumeMounts:
+            #! Postgres 18+ images keep PGDATA in a versioned subdirectory of this path.
+            - name: data
+              mountPath: /var/lib/postgresql
+      #! uid/gid 70 is the postgres user of the Alpine image.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        #@ if pg.storageClass:
+        storageClassName: #@ pg.storageClass
+        #@ end
+        resources:
+          requests:
+            storage: #@ pg.storageSize
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: #@ db_host
+spec:
+  ports:
+    - name: postgresql
+      port: 5432
+      targetPort: postgresql
+  selector: #@ pg_labels

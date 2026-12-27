@@ -1,0 +1,10 @@
+#@ load("secrets.star", "sops")
+
+#@data/values
+---
+application:
+  postgresql:
+    password: #@ sops("0", "databasePassword")
+    grafanaPassword: #@ sops("0", "grafanaPassword")
+    #! Node disks, not the NAS: alerts about a NAS outage have to be recorded too.
+    storageClass: piraeus-r2-v1

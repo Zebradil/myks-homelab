@@ -30,6 +30,7 @@ environment:
   applications:
     - proto: webapp
       name: airgradient-exporter
+    - proto: alertsnitch
     - proto: argocd
     - proto: authelia
     - proto: maks-cams

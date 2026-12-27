@@ -1,0 +1,93 @@
+apiVersion: v1
+data:
+  grafana.sql: |
+    -- One row per firing of an alert. AlertSnitch stores every notification, so a long firing has many: the first one, a
+    -- repeat every 12 hours, and the resolution.
+    CREATE VIEW firing AS
+    WITH episode AS (
+        SELECT
+            a.fingerprint,
+            a.startsat,
+            max(a.endsat) FILTER (WHERE a.status = 'resolved') AS resolved_at,
+            max(g.time) AS notified_at,
+            count(*) AS notifications,
+            max(a.id) AS alert_id
+        FROM alert a
+        JOIN alertgroup g ON g.id = a.alertgroupid
+        GROUP BY a.fingerprint, a.startsat
+    )
+    SELECT
+        e.fingerprint,
+        l.labels ->> 'alertname' AS alertname,
+        coalesce(l.labels ->> 'severity', 'none') AS severity,
+        l.labels ->> 'namespace' AS namespace,
+        e.startsat AT TIME ZONE 'UTC' AS started_at,
+        -- Alertmanager sends no resolution for an alert that was silenced or inhibited meanwhile. Without a repeat for
+        -- longer than Alertmanager's repeat_interval, the firing ends at its last notification. NULL means still firing.
+        coalesce(
+            e.resolved_at,
+            CASE WHEN e.notified_at < now() AT TIME ZONE 'UTC' - INTERVAL '13 hours' THEN e.notified_at END
+        ) AT TIME ZONE 'UTC' AS ended_at,
+        e.notifications,
+        l.labels,
+        n.annotations
+    FROM episode e
+    CROSS JOIN LATERAL (
+        SELECT jsonb_object_agg(kv.labelkey, kv.value) AS labels
+        FROM alertlabel al
+        JOIN labelkv kv ON kv.id = al.labelkvid
+        WHERE al.alertid = e.alert_id
+    ) l
+    CROSS JOIN LATERAL (
+        SELECT jsonb_object_agg(kv.annotationkey, kv.value) AS annotations
+        FROM alertannotation aa
+        JOIN annotationkv kv ON kv.id = aa.annotationkvid
+        WHERE aa.alertid = e.alert_id
+    ) n;
+
+    -- Grafana runs whatever SQL its users write, so it gets a role that can only read.
+    \getenv grafana_password GRAFANA_PASSWORD
+    SELECT 'CREATE ROLE grafana' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'grafana') \gexec
+    ALTER ROLE grafana LOGIN PASSWORD :'grafana_password';
+    GRANT pg_read_all_data TO grafana;
+  migrate.sh: |
+    #!/bin/sh
+    # Brings the database to the schema of the AlertSnitch image mounted at /alertsnitch. AlertSnitch refuses to start on
+    # any other schema version and does not migrate by itself.
+    set -eu
+
+    export PGOPTIONS='--client-min-messages=warning'
+
+    sql() {
+      psql --no-psqlrc --quiet --tuples-only --no-align --set=ON_ERROR_STOP=1 "$@"
+    }
+
+    until pg_isready --quiet; do
+      sleep 1
+    done
+
+    current=0
+    if [ "$(sql --command="SELECT to_regclass('model') IS NOT NULL")" = t ]; then
+      current=$(sql --command='SELECT version FROM model')
+    fi
+
+    # The view would block migrations that change the columns it reads.
+    sql --command='DROP VIEW IF EXISTS firing'
+
+    for file in $(printf '%s\n' /alertsnitch/database/postgres/*.sql | sort -V); do
+      version=$(basename "$file")
+      version=${version%%-*}
+      newest=$(printf '%s\n' "$current" "$version" | sort -V | tail -n 1)
+      if [ "$newest" != "$current" ]; then
+        echo "Migrating from $current to $version"
+        sql --single-transaction --file="$file"
+        current=$version
+      fi
+    done
+
+    sql --single-transaction --file=/scripts/grafana.sql
+kind: ConfigMap
+metadata:
+  annotations:
+    a8r.io/repository: https://github.com/Zebradil/myks-homelab
+  name: migrations

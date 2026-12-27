@@ -1,0 +1,35 @@
+#@ load("@ytt:data", "data")
+#@ load("@ytt:yaml", "yaml")
+#@ load("grafana.lib.yaml", "gen_dashboard")
+
+#@ name = data.values.myks.context.app
+
+#@ def datasources():
+apiVersion: 1
+datasources:
+  - name: AlertSnitch
+    uid: alertsnitch
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: #@ "postgresql.{}.svc.cluster.local.:5432".format(name)
+    user: grafana
+    jsonData:
+      database: alertsnitch
+      sslmode: disable
+      postgresVersion: 1800
+    secureJsonData:
+      password: #@ data.values.application.postgresql.grafanaPassword
+#@ end
+
+---
+#! Picked up by the Grafana sidecar, which watches this label in every namespace.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: grafana-datasource
+  labels:
+    grafana_datasource: '1'
+stringData:
+  alertsnitch.yaml: #@ yaml.encode(datasources())
+
+--- #@ gen_dashboard("alert-history.json")

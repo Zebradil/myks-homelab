@@ -26,6 +26,8 @@ grafana:
       root_url: https://grafana.lan.zebradil.dev
   sidecar:
     resources: #@ res("10m", "96Mi", "192Mi")
+    datasources:
+      searchNamespace: ALL
     dashboards:
       searchNamespace: ALL
       skipReload: true

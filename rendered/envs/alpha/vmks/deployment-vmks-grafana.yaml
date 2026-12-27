@@ -73,6 +73,8 @@ spec:
               value: /etc/grafana/provisioning/datasources
             - name: RESOURCE
               value: both
+            - name: NAMESPACE
+              value: ALL
             - name: REQ_USERNAME
               valueFrom:
                 secretKeyRef:
