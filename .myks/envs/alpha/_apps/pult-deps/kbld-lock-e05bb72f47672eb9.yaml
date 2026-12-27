@@ -1,0 +1,7 @@
+apiVersion: kbld.k14s.io/v1alpha1
+kind: Config
+minimumRequiredVersion: 0.49.2
+overrides:
+- image: ghcr.io/zebradil/pult:0.1.4
+  newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/pult@sha256:858be26d4ffe8171b6e5686a0dcf3c70571e9fcc909de6dfc43078f1f94942ce
+  preresolved: true

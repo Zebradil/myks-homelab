@@ -1,0 +1,116 @@
+#@ load("@ytt:data", "data")
+#@ load("@ytt:toml", "toml")
+#@ load("network.star", "public_https")
+#@ load("secrets.star", "sops")
+#@ load("util.star", "resources")
+
+#@ d = data.values
+#@ a = d.application.pultDeps
+#@ name = d.myks.context.app
+#@ pod_labels = {"app.kubernetes.io/name": name}
+
+#@ connections = {
+#@   "connections": {
+#@     "github": {
+#@       "forge": "github",
+#@       "app": {"id": a.appId, "private_key": {"file": "/secrets/private-key.pem"}},
+#@       "scope": list(a.scope),
+#@     },
+#@   },
+#@ }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: #@ name
+data:
+  pult.toml: #@ toml.encode(connections)
+  #! The default for repositories without a .pult/deps.toml of their own.
+  deps.toml: |
+    minimum_age_days = 7
+
+    [groups.actions]
+    packages = ["*"]
+
+    [groups.own]
+    packages = ["zebradil/*", "mykso/*"]
+    minimum_age_days = 0
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: #@ name
+stringData:
+  private-key.pem: #@ sops("0", "private_key")
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: #@ name
+spec:
+  schedule: #@ a.schedule
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      #! The next run completes what a failed one left.
+      backoffLimit: 0
+      activeDeadlineSeconds: 900
+      #! KubeJobFailed fires as long as the failed job exists. Gone before the next run, it stops
+      #! after a good one.
+      ttlSecondsAfterFinished: 79200
+      template:
+        metadata:
+          labels: #@ pod_labels
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: #@ name
+              image: #@ a.image
+              #! The image's entrypoint is the dashboard.
+              command: [/bin/pult]
+              args: [deps, --apply]
+              resources: #@ resources("20m", "64Mi", "256Mi")
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: config
+                  mountPath: /config
+                  readOnly: true
+                - name: secrets
+                  mountPath: /secrets
+                  readOnly: true
+          volumes:
+            - name: config
+              configMap:
+                name: #@ name
+            - name: secrets
+              secret:
+                secretName: #@ name
+                #! Readable for the pod through its fsGroup.
+                defaultMode: 0440
+---
+#! Adds the GitHub API to the environment's restrict-egress policy. GitHub's addresses change, so
+#! this allows HTTPS to every public address.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: #@ name
+spec:
+  podSelector:
+    matchLabels: #@ pod_labels
+  policyTypes:
+    - Egress
+  egress:
+    - #@ public_https()
