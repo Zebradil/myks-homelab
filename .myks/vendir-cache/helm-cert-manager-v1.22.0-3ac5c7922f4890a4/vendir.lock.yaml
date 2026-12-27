@@ -1,0 +1,10 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: e41f34c50289e0e7b4eafe928c80da0bfbe01c12da8dd48932721bb2dcb498ac
+    helmChart:
+      appVersion: v1.22.0
+      version: v1.22.0
+    path: .
+  path: .myks/vendir-cache/helm-cert-manager-v1.22.0-3ac5c7922f4890a4/data
+kind: LockConfig
