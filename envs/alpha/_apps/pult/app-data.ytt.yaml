@@ -4,8 +4,11 @@ application:
   pult:
     appId: Iv23lid1FziiGjGf5utu
     scope:
+      #! Leaves out forks and archived repositories.
       - Zebradil/*
       - mykso/*
+      #! A fork with own commits; the cluster runs its image.
+      - Zebradil/octo-sts
     libraries:
       - Zebradil/nix-ci
       - Zebradil/docs-kit

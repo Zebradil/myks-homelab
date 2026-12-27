@@ -13,7 +13,7 @@ data:
     [connections]
       [connections.github]
         forge = "github"
-        scope = ["Zebradil/*", "mykso/*"]
+        scope = ["Zebradil/*", "mykso/*", "Zebradil/octo-sts"]
         [connections.github.app]
           id = "Iv23lid1FziiGjGf5utu"
           [connections.github.app.private_key]
