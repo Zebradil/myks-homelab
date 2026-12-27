@@ -13,7 +13,7 @@ data:
     [connections]
       [connections.github]
         forge = "github"
-        scope = ["Zebradil/pr-autopilot"]
+        scope = ["Zebradil/pr-autopilot", "Zebradil/ftms-bridge", "Zebradil/RuWordNetView"]
         [connections.github.app]
           id = "Iv23li0Slw7jt76r5h90"
           [connections.github.app.private_key]
