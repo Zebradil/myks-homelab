@@ -10,7 +10,7 @@ the rendered manifests.
 
 ## Tool Setup
 
-Tools are managed via `mise` (`.mise.toml`). Install them with `mise install`. The primary tools are:
+Tools come from the Nix flake (`flake.nix`). direnv (`.envrc`) loads them, or run `nix develop`. The primary tools are:
 
 - `myks` — renders Kubernetes manifests
 - `task` — task runner (Taskfile.yaml)
@@ -18,7 +18,8 @@ Tools are managed via `mise` (`.mise.toml`). Install them with `mise install`. T
 - `kubeconform` — Kubernetes manifest validation
 - `helm`, `yq`, `argocd`
 
-A Nix flake (`flake.nix`) and direnv (`.envrc`) are also available for environment setup.
+myks is a flake input pinned to a release tag, which Renovate bumps. To bump it by hand, edit the tag and run
+`nix flake lock`. Everything else comes from the locked nixpkgs, updated weekly by `.github/workflows/flake-update.yml`.
 
 ## Key Commands
 

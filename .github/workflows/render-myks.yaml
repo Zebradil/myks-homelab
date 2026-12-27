@@ -48,15 +48,26 @@ jobs:
       - run: |
           echo "BASE: ${{ env.NX_BASE }}"
           echo "HEAD: ${{ env.NX_HEAD }}"
-      - name: Setup tools
-        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - name: Set up Nix
+        uses: zebradil/nix-ci/.github/actions/setup-nix@3e6e5c4a51a19a624f36a26d08e2e3ea4e19ff35 # v6.0.0
+      # Renovate bumps the myks tag in flake.nix only; entering the shell updates flake.lock to match, and the commit
+      # step below picks it up.
       - name: Print tools versions
-        run: mise list
+        shell: nix develop .#render --command bash -e {0}
+        run: |
+          myks --version
+          helm version
       - name: Render
+        shell: nix develop .#render --command bash -eo pipefail {0}
         env:
           MYKS_SMART_MODE_BASE_REVISION: ${{ github.base_ref && format('origin/{0}', github.base_ref) || env.NX_BASE }}
+        # Smart Mode does not see tool updates, and a new myks or Helm version can change any application.
         run: |
-          myks render
+          if git diff --quiet --merge-base "$MYKS_SMART_MODE_BASE_REVISION" -- flake.nix flake.lock; then
+            myks render
+          else
+            myks render ALL
+          fi
           myks cleanup --cache
       # Rulesets block direct pushes to main, so drift there can only be
       # reported, not auto-committed.

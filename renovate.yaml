@@ -26,18 +26,6 @@ packageRules:
       - digest
     minimumReleaseAge: 7 days
     automerge: true
-  - description: Group differently-named myks dependencies
-    matchDepNames:
-      - mykso/myks
-      - github:mykso/myks
-    groupName: myks
-    groupSlug: myks
-  - description: Group Helm updates together
-    matchPackageNames:
-      - helm
-      - helm/helm
-    groupName: helm
-    groupSlug: helm
   - description: >-
       Group Harbor updates together. The chart version and the application version pin the same image tags
       (see prototypes/harbor/helm/harbor.yaml), so bumping one without the other resolves to a nonexistent tag.
@@ -78,6 +66,13 @@ ignorePaths:
   - renovate.json
   - renovate.yaml
 customManagers:
+  # Flake inputs pinned to a release tag, e.g. github:mykso/myks/v5.17.1. Renovate's nix manager does not bump tags.
+  - customType: regex
+    managerFilePatterns:
+      - /^flake\.nix$/
+    matchStrings:
+      - github:(?<depName>[^/"]+/[^/"]+)/(?<currentValue>v\d[^"]*)"
+    datasourceTemplate: github-releases
   - customType: regex
     managerFilePatterns:
       - /.*/
