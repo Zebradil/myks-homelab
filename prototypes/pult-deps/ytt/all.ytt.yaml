@@ -28,6 +28,8 @@ data:
   #! The default for repositories without a .pult/deps.toml of their own.
   deps.toml: |
     minimum_age_days = 7
+    # An npm package too, and both have to move together: Renovate updates them.
+    ignore = ["zebradil/docs-kit"]
 
     [groups.actions]
     packages = ["*"]

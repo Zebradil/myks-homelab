@@ -7,3 +7,8 @@ application:
       - Zebradil/pr-autopilot
       - Zebradil/ftms-bridge
       - Zebradil/RuWordNetView
+      - Zebradil/sklad
+      - Zebradil/scry
+      - Zebradil/kasha
+      - Zebradil/sito
+      - mykso/myks

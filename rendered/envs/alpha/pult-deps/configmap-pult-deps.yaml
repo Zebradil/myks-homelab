@@ -2,6 +2,8 @@ apiVersion: v1
 data:
   deps.toml: |
     minimum_age_days = 7
+    # An npm package too, and both have to move together: Renovate updates them.
+    ignore = ["zebradil/docs-kit"]
 
     [groups.actions]
     packages = ["*"]
@@ -13,7 +15,7 @@ data:
     [connections]
       [connections.github]
         forge = "github"
-        scope = ["Zebradil/pr-autopilot", "Zebradil/ftms-bridge", "Zebradil/RuWordNetView"]
+        scope = ["Zebradil/pr-autopilot", "Zebradil/ftms-bridge", "Zebradil/RuWordNetView", "Zebradil/sklad", "Zebradil/scry", "Zebradil/kasha", "Zebradil/sito", "mykso/myks"]
         [connections.github.app]
           id = "Iv23li0Slw7jt76r5h90"
           [connections.github.app.private_key]
