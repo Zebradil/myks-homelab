@@ -64,6 +64,12 @@ spec:
 #! These recordings produce no samples in the healthy state: count:up0 when every
 #! target is up, the scheduler quantiles when no pods got scheduled in 5m.
 #@ no_data_expr = "sum(vmalert_recording_rules_last_evaluation_samples) without(id) < 1"
+
+#! vmks-long has about 40 active series, while CI job records and ALERTS add
+#! hundreds a day, so the ratio alone fires on ordinary days. The floor keeps
+#! the alert for a real label explosion.
+#@ churn_threshold = '(sum(vm_cache_entries{type="storage/hour_metric_ids"}) by(job) * 3)'
+
 #@ def bare_groups(file):
 #@   text = data.read(file)
 #@   if file.endswith("alerts-vmalert.yml"):
@@ -72,6 +78,12 @@ spec:
 #@     end
 #@     selector = '{recording!~"count:up0|cluster_quantile:scheduler_.+"}'
 #@     text = text.replace(no_data_expr, no_data_expr.replace("_samples)", "_samples" + selector + ")"))
+#@   end
+#@   if file.endswith("alerts-cluster.yml"):
+#@     if churn_threshold not in text:
+#@       fail("TooHighChurnRate24h expression changed upstream in " + file)
+#@     end
+#@     text = text.replace(churn_threshold, churn_threshold + " > 10000")
 #@   end
 #@   return yaml.decode(text)["groups"]
 #@ end

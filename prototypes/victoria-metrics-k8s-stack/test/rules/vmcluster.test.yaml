@@ -1,0 +1,35 @@
+# vmalert-tool unit tests for rendered/envs/alpha/vmks/vmrule-vmks-vmcluster.yaml; run ../test-rules.sh.
+rule_files:
+  - rules.yaml
+evaluation_interval: 1m
+
+tests:
+  # Both stores create far more series than 3x the active ones; only the one above the floor alerts.
+  - interval: 1m
+    input_series:
+      - series: 'vm_new_timeseries_created_total{job="small"}'
+        values: '0+2x2160'
+      - series: 'vm_cache_entries{job="small",type="storage/hour_metric_ids"}'
+        values: '40x2160'
+      - series: 'vm_new_timeseries_created_total{job="exploding"}'
+        values: '0+20x2160'
+      - series: 'vm_cache_entries{job="exploding",type="storage/hour_metric_ids"}'
+        values: '40x2160'
+      # Above the floor, below the ratio.
+      - series: 'vm_new_timeseries_created_total{job="large"}'
+        values: '0+20x2160'
+      - series: 'vm_cache_entries{job="large",type="storage/hour_metric_ids"}'
+        values: '140000x2160'
+    alert_rule_test:
+      - eval_time: 36h
+        groupname: vmcluster
+        alertname: TooHighChurnRate24h
+        exp_alerts:
+          - exp_labels: {job: exploding, severity: warning}
+            exp_annotations:
+              dashboard: "/d/oS7Bi_0Wz?viewPanel=102"
+              summary: "Too high number of new series created over last 24h"
+              description: |-
+                The number of created new time series over last 24h is 3x times higher than current number of active series.
+                 This effect is known as Churn Rate.
+                 High Churn Rate tightly connected with database performance and may result in unexpected OOM's or slow queries.
