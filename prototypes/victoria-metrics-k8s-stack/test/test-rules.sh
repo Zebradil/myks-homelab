@@ -1,5 +1,5 @@
-#!/usr/bin/env nix-shell
-#!nix-shell -i bash -p bash victoriametrics yq-go
+#!/usr/bin/env nix
+#! nix shell --inputs-from ../../.. nixpkgs#bash nixpkgs#victoriametrics nixpkgs#yq-go --command bash
 
 # Unit-tests rendered VMRules with vmalert-tool: rules/<name>.test.yaml runs against
 # rendered/envs/alpha/vmks/vmrule-vmks-<name>.yaml, so render first.
