@@ -1,5 +1,5 @@
-#!/usr/bin/env nix-shell
-#!nix-shell -i bash -p bash prometheus-alertmanager bat
+#!/usr/bin/env nix
+#! nix shell --inputs-from ../../.. nixpkgs#bash nixpkgs#prometheus-alertmanager nixpkgs#bat --command bash
 
 set -euo pipefail
 
