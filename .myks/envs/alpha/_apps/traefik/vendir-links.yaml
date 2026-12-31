@@ -1,2 +1,2 @@
-charts/traefik: helm-traefik-43.0.0-3eb35dc950e77423
+charts/traefik: helm-traefik-43.4.0-3e25b7be060a6b5f
 ytt/dashboard: git-traefik-v3.8.3-28f468fc330030ed
