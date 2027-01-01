@@ -18,6 +18,10 @@ data:
           id = "Iv23lid1FziiGjGf5utu"
           [connections.github.app.private_key]
             file = "/secrets/private-key.pem"
+        [connections.github.write_app]
+          id = "Iv23lijYWaCTtwhKBdS7"
+          [connections.github.write_app.private_key]
+            file = "/secrets/merge-private-key.pem"
 kind: ConfigMap
 metadata:
   annotations:

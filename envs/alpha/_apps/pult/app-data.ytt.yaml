@@ -3,6 +3,7 @@
 application:
   pult:
     appId: Iv23lid1FziiGjGf5utu
+    mergeAppId: Iv23lijYWaCTtwhKBdS7
     scope:
       #! Leaves out forks and archived repositories.
       - Zebradil/*
