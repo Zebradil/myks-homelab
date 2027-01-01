@@ -10,16 +10,17 @@
 #@ name = d.myks.context.app
 #@ pod_labels = {"app.kubernetes.io/name": name}
 
+#@ connection = {
+#@   "forge": "github",
+#@   "app": {"id": a.appId, "private_key": {"file": "/secrets/private-key.pem"}},
+#@   "scope": list(a.scope),
+#@ }
+#@ if a.mergeAppId:
+#@   connection["write_app"] = {"id": a.mergeAppId, "private_key": {"file": "/secrets/merge-private-key.pem"}}
+#@ end
+
 #@ config = {
-#@   "pult.toml": toml.encode({
-#@     "connections": {
-#@       "github": {
-#@         "forge": "github",
-#@         "app": {"id": a.appId, "private_key": {"file": "/secrets/private-key.pem"}},
-#@         "scope": list(a.scope),
-#@       },
-#@     },
-#@   }),
+#@   "pult.toml": toml.encode({"connections": {"github": connection}}),
 #@   "adoption.toml": toml.encode({"library": [{"repo": r} for r in a.libraries]}),
 #@ }
 ---
@@ -35,6 +36,19 @@ metadata:
   name: #@ name
 stringData:
   private-key.pem: #@ sops("0", "private_key")
+  #@ if/end a.mergeAppId:
+  merge-private-key.pem: #@ sops("0", "merge_private_key")
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: state
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -44,6 +58,12 @@ spec:
   replicas: 1
   selector:
     matchLabels: #@ pod_labels
+  strategy:
+    #! An old and a new pod on different nodes cannot mount the volume at once, so the old one goes first. Not Recreate:
+    #! server-side apply cannot drop the defaulted rollingUpdate of a live Deployment, and the sync fails.
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   template:
     metadata:
       labels: #@ pod_labels
@@ -62,6 +82,8 @@ spec:
       containers:
         - name: #@ name
           image: #@ a.image
+          #@ if/end a.mergeAppId:
+          args: ["--listen=0.0.0.0:8080", "--user-header=Remote-User"]
           ports:
             - name: http
               containerPort: 8080
@@ -97,10 +119,10 @@ spec:
             secretName: #@ name
             #! Readable for the pod through its fsGroup.
             defaultMode: 0440
-        #! Only the snapshot of the last refresh, which a new pod reads again
-        #! from GitHub in about 20 seconds.
+        #! Holds the log of merges, which GitHub cannot give back.
         - name: state
-          emptyDir: {}
+          persistentVolumeClaim:
+            claimName: state
 ---
 apiVersion: v1
 kind: Service
@@ -116,6 +138,9 @@ spec:
 #! Adds the GitHub API to the environment's restrict-egress policy, which allows
 #! DNS and any port within the namespace, where only pult runs. GitHub's
 #! addresses change, so this allows HTTPS to every public address.
+#! pult believes whoever sends it a Remote-User header, so only Traefik may connect.
+#! Traefik runs on the host network of junior and connects from the node's overlay
+#! addresses: 10.42.0.0 (flannel.1) and 10.42.0.1 (cni0).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -124,11 +149,20 @@ spec:
   podSelector:
     matchLabels: #@ pod_labels
   policyTypes:
+    - Ingress
     - Egress
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 10.42.0.0/31
+      ports:
+        - port: http
+          protocol: TCP
   egress:
     - #@ public_https()
 
-#! The page names private repositories and pult has no login: Authelia guards the
-#! public route, LAN and VPN are trusted by network position.
-#@ for/end route_doc in route.default(name):
---- #@ route_doc
+#! The page can merge and pult has no login, so Authelia guards LAN and VPN as well.
+#! Its middleware also replaces any Remote-User header a client sends.
+#@ t = d.environment.traefik
+#@ entrypoints = ["web", "websecure", "lan-web", "lan-websecure", "vpn-web", "vpn-websecure"]
+--- #@ route.protected(name, t.hosts.web + t.hosts.lan + t.hosts.vpn, entrypoints)

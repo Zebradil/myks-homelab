@@ -27,8 +27,16 @@ spec:
               - 203.0.113.0/24
               - 224.0.0.0/4
               - 240.0.0.0/4
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 10.42.0.0/31
+      ports:
+        - port: http
+          protocol: TCP
   podSelector:
     matchLabels:
       app.kubernetes.io/name: pult
   policyTypes:
+    - Ingress
     - Egress

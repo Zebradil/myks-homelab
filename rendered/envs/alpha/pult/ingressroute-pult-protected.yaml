@@ -8,9 +8,13 @@ spec:
   entryPoints:
     - web
     - websecure
+    - lan-web
+    - lan-websecure
+    - vpn-web
+    - vpn-websecure
   routes:
     - kind: Rule
-      match: Host(`pult.zebradil.dev`) || Host(`pult.junior.zebradil.dev`)
+      match: Host(`pult.zebradil.dev`) || Host(`pult.junior.zebradil.dev`) || Host(`pult.lan.zebradil.dev`) || Host(`pult.junior.lan.zebradil.dev`) || Host(`pult.ts.zebradil.dev`) || Host(`pult.junior.ts.zebradil.dev`)
       middlewares:
         - name: chain-authelia-auth
           namespace: authelia
