@@ -1,5 +1,5 @@
 apiVersion: kbld.k14s.io/v1alpha1
 kind: Config
 overrides:
-    - image: ghcr.io/zebradil/pult:0.1.6
-      newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/pult:0.1.6
+    - image: ghcr.io/zebradil/pult:0.1.7
+      newImage: oci.zebradil.dev/ghcr.io-cache/zebradil/pult:0.1.7

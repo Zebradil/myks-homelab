@@ -26,7 +26,7 @@ spec:
         - args:
             - --listen=0.0.0.0:8080
             - --user-header=Remote-User
-          image: oci.zebradil.dev/ghcr.io-cache/zebradil/pult@sha256:54eb926a3b6e7d589f8039bd71dd22e1834c1869366a34222c6407b37f321c75
+          image: oci.zebradil.dev/ghcr.io-cache/zebradil/pult@sha256:b556787f6cd7a720ddecf3ed004fd8388f010ac89ff7f15e29f98b08b35b6de0
           livenessProbe:
             httpGet:
               path: /healthz

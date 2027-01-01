@@ -4,7 +4,7 @@
 application:
   pult:
     #! renovate: datasource=docker
-    image: ghcr.io/zebradil/pult:0.1.6
+    image: ghcr.io/zebradil/pult:0.1.7
     #! GitHub App the dashboard reads with. Its private key is `private_key` in
     #! envs/alpha/_apps/<app>/static/0.sops.yaml.
     #@schema/validation min_len=1
