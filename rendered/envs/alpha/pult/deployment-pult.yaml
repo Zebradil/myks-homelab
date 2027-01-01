@@ -10,6 +10,10 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: pult
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   template:
     metadata:
       annotations:
@@ -19,7 +23,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       containers:
-        - image: oci.zebradil.dev/ghcr.io-cache/zebradil/pult@sha256:71c7c339d48434724ad32487a4dbaa4c9d56b1743180ab2c66119c2f3afb608a
+        - image: oci.zebradil.dev/ghcr.io-cache/zebradil/pult@sha256:54eb926a3b6e7d589f8039bd71dd22e1834c1869366a34222c6407b37f321c75
           livenessProbe:
             httpGet:
               path: /healthz
@@ -68,5 +72,6 @@ spec:
           secret:
             defaultMode: 288
             secretName: pult
-        - emptyDir: {}
-          name: state
+        - name: state
+          persistentVolumeClaim:
+            claimName: state
