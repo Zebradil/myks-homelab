@@ -82,3 +82,6 @@
 #! Grafana schema v2 (tabs, rows, conditional rendering), so it is a Kubernetes-style
 #! resource (apiVersion dashboard.grafana.app/v2); metadata.name is the uid.
 --- #@ gen_dashboard("storage-dashboard.json", name="vmks-storage")
+
+#! Homelab-owned hardware dashboard: room and outdoor temperature, machine and disk heat, fans, load, power.
+--- #@ gen_dashboard("thermals-dashboard.json", name="vmks-thermals")
