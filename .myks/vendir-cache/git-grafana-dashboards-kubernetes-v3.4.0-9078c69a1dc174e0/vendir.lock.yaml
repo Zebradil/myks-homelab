@@ -1,0 +1,13 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - configDigest: f4eafcae72f93dff259ee6e363e3faff0db2f03306dc03a0d03553cffda2b5ce
+    git:
+      commitTitle: 'feat(k8s-views-pods): add CPU, memory and I/O pressure (PSI) panels
+        (#193)...'
+      sha: 5c2a8ab1296a86aa2dbb3b3bd0f06283894aed14
+      tags:
+      - v3.4.0
+    path: .
+  path: .myks/vendir-cache/git-grafana-dashboards-kubernetes-v3.4.0-9078c69a1dc174e0/data
+kind: LockConfig
