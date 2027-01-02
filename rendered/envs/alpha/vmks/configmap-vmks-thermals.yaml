@@ -1092,7 +1092,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Average over each interval, so a fan that cycles on and off reads below its running speed. Only the Dell and ThinkPad laptops report it.",
+              "description": "Average over each interval, so a fan that cycles on and off reads below its running speed. Only machines with a fan sensor driver report it.",
               "id": 11,
               "links": [],
               "title": "Fan speed",
@@ -2076,7 +2076,7 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "max by (nodename) ((sum by (instance) (rate(node_rapl_package_joules_total[5m])) or max by (instance) (node_hwmon_power_average_watt)) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{job=\"node-exporter\", instance!=\"127.0.0.1\", nodename=~\"$host\"}))",
+                            "expr": "max by (nodename) ((sum by (instance) (rate(node_rapl_package_joules_total{path!~\".*-mmio.*\"}[5m])) or max by (instance) (node_hwmon_power_average_watt)) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{job=\"node-exporter\", instance!=\"127.0.0.1\", nodename=~\"$host\"}))",
                             "format": "table",
                             "instant": true,
                             "legendFormat": "",
@@ -2563,7 +2563,7 @@ data:
                           "group": "prometheus",
                           "kind": "DataQuery",
                           "spec": {
-                            "expr": "max by (nodename) ((sum by (instance) (rate(node_rapl_package_joules_total[$__rate_interval])) or max by (instance) (node_hwmon_power_average_watt)) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{job=\"node-exporter\", instance!=\"127.0.0.1\", nodename=~\"$host\"}))",
+                            "expr": "max by (nodename) ((sum by (instance) (rate(node_rapl_package_joules_total{path!~\".*-mmio.*\"}[$__rate_interval])) or max by (instance) (node_hwmon_power_average_watt)) * on (instance) group_left (nodename) max by (instance, nodename) (node_uname_info{job=\"node-exporter\", instance!=\"127.0.0.1\", nodename=~\"$host\"}))",
                             "instant": false,
                             "legendFormat": "{{nodename}}",
                             "range": true,
