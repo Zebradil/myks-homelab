@@ -91,3 +91,12 @@ spec:
       name: linstor-internal-ca
   nfsServer:
     enabled: false
+  nodeAffinity:
+    nodeSelectorTerms:
+      - matchExpressions:
+          - key: kubernetes.io/hostname
+            operator: NotIn
+            values:
+              - d4
+              - d5
+              - d6

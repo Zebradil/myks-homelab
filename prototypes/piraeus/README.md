@@ -11,7 +11,8 @@ stays on the NAS (`synology-iscsi-btrfs-retain-v1`).
   pod that first uses the volume, so its reads are usually local. Locality is best effort: a pod on junior (no storage
   pool), or one rescheduled to the third node, reads over the network.
 - **Storage nodes:** d1, d2 and d3 (`application.storageNodes`). Each one keeps the volumes as sparse files in a
-  FILE_THIN pool at `/var/lib/linstor-pools/local` on its root filesystem. A satellite runs on every node. LINSTOR puts a
+  FILE_THIN pool at `/var/lib/linstor-pools/local` on its root filesystem. A satellite runs on every node
+  except those in `application.excludedNodes` (WiFi-only nodes, which get no Piraeus component). LINSTOR puts a
   diskless tiebreaker on a third node, so a 2-replica volume keeps quorum while one node is down. No snapshots: FILE_THIN
   snapshots need reflinks, which ext4 lacks.
 - **DRBD kernel module:** the nodes load it themselves (znix `modules/nixos/k3s-node.nix`), so the satellite's

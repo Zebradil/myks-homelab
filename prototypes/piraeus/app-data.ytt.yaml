@@ -4,4 +4,6 @@
 application:
   #! Nodes that hold volume data. LINSTOR adds a diskless tiebreaker on another node for quorum.
   storageNodes: [""]
+  #! Nodes that run no Piraeus component at all, so LINSTOR cannot pick them as a tiebreaker either.
+  excludedNodes: [""]
   replicas: 2

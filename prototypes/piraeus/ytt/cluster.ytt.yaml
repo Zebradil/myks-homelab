@@ -8,6 +8,15 @@ kind: LinstorCluster
 metadata:
   name: linstorcluster
 spec:
+  #@ if ap.excludedNodes:
+  #! Node taints do not do this: the satellites tolerate every NoSchedule taint.
+  nodeAffinity:
+    nodeSelectorTerms:
+      - matchExpressions:
+          - key: kubernetes.io/hostname
+            operator: NotIn
+            values: #@ ap.excludedNodes
+  #@ end
   #! Serves ReadWriteMany volumes over NFS; nothing here needs them.
   nfsServer:
     enabled: false
