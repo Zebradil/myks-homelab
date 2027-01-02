@@ -24,9 +24,10 @@ Two VMCluster resources share the same namespace and are managed together:
 
 - **`vmks` (30d):** receives all scraped metrics. Exists for fast short-term queries and as the primary
   alerting/recording rule backend.
-- **`vmks-long` (5y):** receives only a filtered subset (currently `airgradient_.*|outdoor_.*|ci_job_.*|ALERTS` — air
-  quality and weather sensors, CI job sizes, alert states). Provides long-term history for metrics worth keeping beyond
-  a month.
+- **`vmks-long` (5y):** receives only a filtered subset: air quality and weather sensors, CI job sizes, alert states, and
+  the basics of every machine (CPU, memory, pressure, temperature, fans, power, disk space and wear, network), the
+  cluster volumes and the NAS. The keep filter in `helm/vmks.yaml` is the full list. It holds about 1,100 series at raw
+  resolution, an estimated 1 GB a year.
 
 ## Write path
 
@@ -48,7 +49,7 @@ whenever a managed vminsert is available.
 Grafana / vmalert / vmui
   └── vmselect-vmks-long (storageNode: vmstorage-vmks-*, vmstorage-vmks-long-*)
           ├── queries vmstorage-vmks-0   (30d data for all metrics)
-          └── queries vmstorage-vmks-long-0  (5y data for airgradient_* metrics)
+          └── queries vmstorage-vmks-long-0  (5y data for the filtered metrics)
 ```
 
 `vmselect` is **disabled** on the `vmks` cluster (no reader needed there) and **enabled** on `vmks-long` with

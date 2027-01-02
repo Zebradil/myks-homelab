@@ -20,9 +20,24 @@ spec:
   remoteWrite:
     - inlineUrlRelabelConfig:
         - action: keep
-          regex: airgradient_.*|outdoor_.*|ci_job_.*|ALERTS
+          regex:
+            - (airgradient_.*|outdoor_.*|ci_job_.*|ALERTS);.*
+            - node_(uname_info|boot_time_seconds|load15|vmstat_oom_kill|pressure_(cpu|memory|io)_waiting_seconds_total);;
+            - node_(memory_(MemTotal|MemAvailable|SwapTotal|SwapFree)_bytes|cpu_scaling_frequency_hertz);;
+            - node_cpu_seconds_total;idle;
+            - instance:node_network_(receive|transmit)_bytes_physical:rate5m;;
+            - node_hwmon_(temp_celsius|sensor_label|chip_names|fan_rpm|power_average_watt);;
+            - node_(rapl_.+_joules_total|cpu_package_throttles_total);;
+            - node_power_supply_(charge_full|charge_full_design|cyclecount);;
+            - nvidia_smi_(temperature_gpu|fan_speed_ratio|power_draw_watts|utilization_gpu_ratio);;
+            - node_filesystem_(size|avail)_bytes;;(ext4|btrfs|xfs|zfs)
+            - kubelet_volume_stats_(used|capacity)_bytes;;
+            - smartctl_device(|_attribute|_temperature|_percentage_used|_bytes_written|_power_on_seconds|_media_errors);;
+            - (temperature|cpuFanStatus|systemFanStatus|disk(Temperature|RemainLife|BadSector)|raid(FreeSize|TotalSize));;
           source_labels:
             - __name__
+            - mode
+            - fstype
       url: http://vminsert-vmks-long.vmks.svc.cluster.local.:8480/insert/0/prometheus/api/v1/write
     - url: http://vminsert-vmks.vmks.svc.cluster.local.:8480/insert/0/prometheus/api/v1/write
   resources:
