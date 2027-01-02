@@ -1,0 +1,13 @@
+apiVersion: vendir.k14s.io/v1alpha1
+directories:
+- contents:
+  - helmChart:
+      name: traefik
+      repository:
+        url: https://traefik.github.io/charts
+      version: 43.4.0
+    lazy: true
+    path: .
+  path: .myks/vendir-cache/helm-traefik-43.4.0-3e25b7be060a6b5f/data
+kind: Config
+minimumRequiredVersion: ""
